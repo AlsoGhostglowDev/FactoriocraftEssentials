@@ -39,9 +39,13 @@ public class ClientProxy extends CommonProxy {
         // Replace version placeholders in the override
         if (override != null && !override.isEmpty()) {
             override = override.replace("{MOD_VERSION}", FactoriocraftEssentials.MOD_VERSION)
-                .replace("{MOD_VERSION_MAJOR}", getVersionPart(0))
-                .replace("{MOD_VERSION_MINOR}", getVersionPart(1))
-                .replace("{MOD_VERSION_PATCH}", getVersionPart(2));
+                .replace("{MOD_VERSION_MAJOR}", getVersionPart(FactoriocraftEssentials.MOD_VERSION, 0))
+                .replace("{MOD_VERSION_MINOR}", getVersionPart(FactoriocraftEssentials.MOD_VERSION, 1))
+                .replace("{MOD_VERSION_PATCH}", getVersionPart(FactoriocraftEssentials.MOD_VERSION, 2))
+                .replace("{PACK_VERSION}", FactoriocraftEssentials.PACK_VERSION)
+                .replace("{PACK_VERSION_MAJOR}", getVersionPart(FactoriocraftEssentials.PACK_VERSION, 0))
+                .replace("{PACK_VERSION_MINOR}", getVersionPart(FactoriocraftEssentials.PACK_VERSION, 1))
+                .replace("{PACK_VERSION_PATCH}", getVersionPart(FactoriocraftEssentials.PACK_VERSION, 2));
         }
 
         StringBuilder sb = new StringBuilder();
@@ -69,12 +73,12 @@ public class ClientProxy extends CommonProxy {
     }
 
     /**
-     * Extracts a numeric version component from MOD_VERSION.
+     * Extracts a numeric version component from a version string.
      * index 0 = major, 1 = minor, 2 = patch.
      * Handles versions like "0.0.1-master.4.local" -> major=0, minor=0, patch=1.
      */
-    private static String getVersionPart(int index) {
-        String[] parts = FactoriocraftEssentials.MOD_VERSION.split("\\.");
+    private static String getVersionPart(String version, int index) {
+        String[] parts = version.split("\\.");
         if (parts.length > index) {
             return parts[index].replaceAll("[^0-9].*", "");
         }

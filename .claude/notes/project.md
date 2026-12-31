@@ -11,6 +11,7 @@
 - Mod ID: **fce**
 - Root package: **com.ghostglowdev**
 - Authors: GhostglowDev
+- Pack version: 2.5.0 (hardcoded as PACK_VERSION)
 - License: **MIT** (`conventions.license = free`) — modpack-friendly, most popular on Modrinth
 
 ## Status
@@ -50,6 +51,7 @@
 - Custom structures (pending)
 - Replace the window title ✅ IMPLEMENTED
   - Config: title_override (with {MOD_VERSION}, {MOD_VERSION_MAJOR}, {MOD_VERSION_MINOR}, {MOD_VERSION_PATCH} placeholders)
+- Config: title_override also supports {PACK_VERSION} = "2.5.0" (hardcoded pack version) and {PACK_VERSION_MAJOR}, {PACK_VERSION_MINOR}, {PACK_VERSION_PATCH}
   - Config: title_prefix
   - Config: title_postfix
   - Default: "Factoriocraft v{MOD_VERSION}"

@@ -46,10 +46,15 @@
 - Consider restoring `cleanroom.userdev()` if the joptsimple bug is fixed upstream
 
 ## Planned features (per user)
-- Custom main menu
-- Custom structures
-- Replace the window title
-- Config for modpack version (easier versioning index for 3rd party modpacks)
+- Custom main menu (pending)
+- Custom structures (pending)
+- Replace the window title ✅ IMPLEMENTED
+  - Config: title_override (with {MOD_VERSION}, {MOD_VERSION_MAJOR}, {MOD_VERSION_MINOR}, {MOD_VERSION_PATCH} placeholders)
+  - Config: title_prefix
+  - Config: title_postfix
+  - Default: "Factoriocraft v{MOD_VERSION}"
+  - Uses reflection for Minecraft class access (CleanroomGradle 0.7.x PrepareUserdev transform incompatible with Java 25)
+- Config for modpack version (easier versioning index for 3rd party modpacks) (pending)
 
 ## Future (per user)
 - Fully vibe-coded essentials mod for Factoriocraft goals

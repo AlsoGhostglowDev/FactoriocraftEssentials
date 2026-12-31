@@ -1,7 +1,7 @@
 # Factoriocraft Essentials — Agent Project Notes
 
 ## Project
-- Path: `C:\Users\ZBook\Desktop\Personalized\DANIAL\Github\FactoriocraftEssentials`
+- Path: `<project root>`
 - Template: Cleanroom mod template (CleanroomGradle + Conventions 1.4.0, Cleanroom 0.7.21-alpha), Minecraft 1.12.2
 - Git: initialized (local repo, 2 commits)
 - Java 25 (kept intentionally per user)
@@ -31,12 +31,12 @@
 - Trade-off: bypasses CleanroomGradle's userdev deobfuscation/access-transformer pipeline; `cleanroom.userdev()` should be restored if the joptsimple bug is fixed upstream
 
 ## Environment fixes
-- Added `org.gradle.java.home = C:/Program Files/Java/jdk-25.0.2` to gradle.properties (Java 8 Zulu was first on PATH; Gradle 9.8.1 needs JVM 17+)
+- Added `org.gradle.java.home` pointing to your JDK 25 installation in gradle.properties (Java 8 Zulu was first on PATH; Gradle 9.8.1 needs JVM 17+)
 - `conventions.javaMajor = 25` (Cleanroom 0.7.21-alpha requires JVM 25+)
 
 ## Java status
-- Java 25 (Oracle): C:\Program Files\Java\jdk-25.0.2
-- Java 8 (Zulu): C:\Program Files\Zulu\zulu-8 (on PATH, first)
+- Java 25 (Oracle): installed locally
+- Java 8 (Zulu): installed locally (on PATH, first)
 - Gradle 9.8.1 requires JVM 17+, so org.gradle.java.home points to Java 25
 
 ## Next steps

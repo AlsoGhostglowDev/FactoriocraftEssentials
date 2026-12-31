@@ -1,0 +1,36 @@
+name: Build
+
+on:
+  push:
+    branches:
+      - main
+      - 'develop/**'
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, review_requested]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: oracle
+          java-version: 25
+
+      - name: Build jar
+        run: ./gradlew jar --no-configuration-cache
+
+      - name: Upload jar artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: fce-jar
+          path: build/libs/fce-*.jar
+          retention-days: 30

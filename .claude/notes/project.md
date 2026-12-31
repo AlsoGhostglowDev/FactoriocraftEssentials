@@ -50,10 +50,11 @@
 - Custom main menu (pending)
 - Custom structures (pending)
 - Replace the window title ✅ IMPLEMENTED
-  - Config: title_override (with {MOD_VERSION}, {MOD_VERSION_MAJOR}, {MOD_VERSION_MINOR}, {MOD_VERSION_PATCH} placeholders)
-- Config: title_override also supports {PACK_VERSION} = "2.5.0" (hardcoded pack version) and {PACK_VERSION_MAJOR}, {PACK_VERSION_MINOR}, {PACK_VERSION_PATCH}
-  - Config: title_prefix
-  - Config: title_postfix
+  - Config file: `config/fce.json` (pretty-printed JSON via Gson)
+  - `title_override` (with {MOD_VERSION}, {MOD_VERSION_MAJOR}, {MOD_VERSION_MINOR}, {MOD_VERSION_PATCH} placeholders)
+  - `title_override` also supports {PACK_VERSION} = "2.5.0" (hardcoded pack version) and {PACK_VERSION_MAJOR}, {PACK_VERSION_MINOR}, {PACK_VERSION_PATCH}
+  - `title_prefix`
+  - `title_postfix`
   - Default: "Factoriocraft v{MOD_VERSION}"
   - Uses reflection for Minecraft class access (CleanroomGradle 0.7.x PrepareUserdev transform incompatible with Java 25)
 - Config for modpack version (easier versioning index for 3rd party modpacks) (pending)

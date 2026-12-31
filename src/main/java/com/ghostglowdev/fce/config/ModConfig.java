@@ -5,9 +5,17 @@
 
 package com.ghostglowdev.fce.config;
 
-import net.minecraftforge.common.config.Configuration;
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
+import com.ghostglowdev.fce.FactoriocraftEssentials;
 
 import java.io.File;
+import java.io.FileReader;
+import java.io.FileWriter;
+import java.io.IOException;
 
 public class ModConfig {
 
@@ -15,40 +23,50 @@ public class ModConfig {
     public String titlePrefix = "";
     public String titlePostfix = "";
 
-    private final Configuration configuration;
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+    private final File configFile;
 
     public ModConfig(File configFile) {
-        this.configuration = new Configuration(configFile);
-        configuration.load();
-        syncConfig();
+        this.configFile = configFile;
+        load();
     }
 
     public void load() {
-        if (configuration.hasChanged()) {
-            configuration.load();
-            syncConfig();
+        if (!configFile.exists()) {
+            save(); // write defaults
+            return;
+        }
+
+        try (FileReader reader = new FileReader(configFile)) {
+            JsonObject obj = JsonParser.parseReader(reader).getAsJsonObject();
+            titleOverride = getString(obj, "title_override", "");
+            titlePrefix = getString(obj, "title_prefix", "");
+            titlePostfix = getString(obj, "title_postfix", "");
+        } catch (Exception e) {
+            FactoriocraftEssentials.LOGGER.error("Failed to load config, using defaults", e);
+            save();
         }
     }
 
     public void save() {
-        if (configuration.hasChanged()) {
-            configuration.save();
+        try {
+            configFile.getParentFile().mkdirs();
+            JsonObject obj = new JsonObject();
+            obj.addProperty("title_override", titleOverride);
+            obj.addProperty("title_prefix", titlePrefix);
+            obj.addProperty("title_postfix", titlePostfix);
+            try (FileWriter writer = new FileWriter(configFile)) {
+                GSON.toJson(obj, writer);
+            }
+        } catch (IOException e) {
+            FactoriocraftEssentials.LOGGER.error("Failed to save config", e);
         }
     }
 
-    private void syncConfig() {
-        titleOverride = configuration.get("general", "title_override", "",
-            "Override the window title. Use {MOD_VERSION}, {MOD_VERSION_MAJOR}, "
-            + "{MOD_VERSION_MINOR}, {MOD_VERSION_PATCH} for mod version placeholders, "
-            + "or {PACK_VERSION}, {PACK_VERSION_MAJOR}, {PACK_VERSION_MINOR}, {PACK_VERSION_PATCH} "
-            + "for pack version placeholders.").getString();
-        titlePrefix = configuration.get("general", "title_prefix", "",
-            "Prefix to prepend to the window title.").getString();
-        titlePostfix = configuration.get("general", "title_postfix", "",
-            "Postfix to append to the window title.").getString();
-
-        if (configuration.hasChanged()) {
-            configuration.save();
+    private static String getString(JsonObject obj, String key, String defaultValue) {
+        if (obj.has(key) && obj.get(key).isJsonPrimitive()) {
+            return obj.get(key).getAsString();
         }
+        return defaultValue;
     }
 }

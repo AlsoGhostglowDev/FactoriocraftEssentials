@@ -2,9 +2,9 @@
 
 ## Project
 - Path: `C:\Users\ZBook\Desktop\Personalized\DANIAL\Github\FactoriocraftEssentials`
-- Template: Cleanroom mod template (CleanroomGradle + Conventions 1.4.0, Cleanroom 0.7.14-alpha), Minecraft 1.12.2
+- Template: Cleanroom mod template (CleanroomGradle + Conventions 1.4.0, Cleanroom 0.7.21-alpha), Minecraft 1.12.2
+- Git: initialized (local repo)
 - Java 25 (kept intentionally per user)
-- Git: initialized (local repo, not yet committed)
 
 ## Identity (confirmed)
 - Display name: **Factoriocraft Essentials**
@@ -14,17 +14,36 @@
 - License: **MIT** (`conventions.license = free`) — modpack-friendly, most popular on Modrinth
 
 ## Status
-- `gradle.properties` updated with identity + MIT license + javaMajor=25
+- `gradle.properties` updated: identity, MIT license, javaMajor=25, `org.gradle.java.home` points to JDK 25
 - Source moved: `com/example/modid/ExampleMod.java` → `com/ghostglowdev/fce/FactoriocraftEssentials.java`
 - MIT header applied to `FactoriocraftEssentials.java`
-- `extractConventions applyLicenseHeader` NOT yet run (blocked earlier on git missing PATH; now git is available)
-- `./gradlew jar` NOT yet run
+- `extractConventions applyLicenseHeader` NOT yet run (ran once on 0 files since header was already applied manually)
+- `./gradlew jar` WORKS ✅ → `build/libs/fce-0.0.1-master.1.local.dirty.jar`
+
+## Build: WORKING ✅
+- Jar contains: `META-INF/MANIFEST.MF`, `com/ghostglowdev/fce/FactoriocraftEssentials.class`, `mcmod.info`, `pack.mcmeta`
+- `mcmod.info` tokens correctly resolved: modid=fce, name=Factoriocraft Essentials, version=0.0.1-master.1.local.dirty, author=GhostglowDev
+
+## Build workaround (build.gradle modified)
+- CleanroomGradle 0.7.x `PrepareUserdev` transform doesn't include joptsimple (transitive dep of cleanroom-userdev) in the forked AccessTransformer JVM classpath → `NoClassDefFoundError: joptsimple/ValueConverter` on Java 25
+- Tried: joptsimple in buildscript classpath, implementation dependency, afterEvaluate extendsFrom, accesstransformer config — all failed
+- **Solution:** Replaced `implementation cleanroom.userdev(cleanroom_version)` with `implementation 'com.cleanroommc:cleanroom-userdev:' + cleanroom_version` (regular Maven dep) — bypasses CleanroomGradle's userdev transform pipeline; build succeeds
+- Trade-off: bypasses CleanroomGradle's userdev deobfuscation/access-transformer pipeline; `cleanroom.userdev()` should be restored if the joptsimple bug is fixed upstream
+
+## Environment fixes
+- Added `org.gradle.java.home = C:/Program Files/Java/jdk-25.0.2` to gradle.properties (Java 8 Zulu was first on PATH; Gradle 9.8.1 needs JVM 17+)
+- `conventions.javaMajor = 25` (Cleanroom 0.7.21-alpha requires JVM 25+)
+
+## Java status
+- Java 25 (Oracle): C:\Program Files\Java\jdk-25.0.2
+- Java 8 (Zulu): C:\Program Files\Zulu\zulu-8 (on PATH, first)
+- Gradle 9.8.1 requires JVM 17+, so org.gradle.java.home points to Java 25
 
 ## Next steps
-1. `git add . && git commit -m "Initial commit: Factoriocraft Essentials mod template"`
-2. `./gradlew extractConventions applyLicenseHeader`
-3. `./gradlew jar` → `build/libs/fce-<version>.jar`
-4. Drop jar into Forge 1.12.2 mods/ to playtest
+- Run `./gradlew extractConventions applyLicenseHeader` to apply MIT headers to all Java files
+- Test the jar in Forge 1.12.2 mods/ folder
+- Add tests per user's future plans
+- Consider restoring `cleanroom.userdev()` if the joptsimple bug is fixed upstream
 
 ## Future (per user)
 - Fully vibe-coded essentials mod for Factoriocraft goals

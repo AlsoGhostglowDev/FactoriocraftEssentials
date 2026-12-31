@@ -60,9 +60,7 @@ repositories {
 }
 
 dependencies {
-    implementation cleanroom.userdev(cleanroom_version) {
-        accessTransformers.from(accessTransformerNames.collect { "src/main/resources/META-INF/$it" })
-    }
+    implementation 'com.cleanroommc:cleanroom-userdev:' + cleanroom_version
     if (dependOnHei) {
         implementation 'mezz:jei:4.36.1:dev'
     } else {

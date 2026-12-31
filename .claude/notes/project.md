@@ -45,6 +45,12 @@
 - Add tests per user's future plans
 - Consider restoring `cleanroom.userdev()` if the joptsimple bug is fixed upstream
 
+## Planned features (per user)
+- Custom main menu
+- Custom structures
+- Replace the window title
+- Config for modpack version (easier versioning index for 3rd party modpacks)
+
 ## Future (per user)
 - Fully vibe-coded essentials mod for Factoriocraft goals
 - Add runnable tests

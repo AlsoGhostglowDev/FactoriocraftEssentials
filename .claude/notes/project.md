@@ -3,7 +3,7 @@
 ## Project
 - Path: `C:\Users\ZBook\Desktop\Personalized\DANIAL\Github\FactoriocraftEssentials`
 - Template: Cleanroom mod template (CleanroomGradle + Conventions 1.4.0, Cleanroom 0.7.21-alpha), Minecraft 1.12.2
-- Git: initialized (local repo)
+- Git: initialized (local repo, 2 commits)
 - Java 25 (kept intentionally per user)
 
 ## Identity (confirmed)

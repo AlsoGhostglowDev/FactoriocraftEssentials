@@ -44,6 +44,7 @@
 
 ## Local build scripts
 - `build.ps1` — PowerShell: sets JAVA_HOME to JDK 25, runs `./gradlew jar --no-configuration-cache`
+- `build.cmd` — Command Prompt: same thing for cmd.exe
 
 ## Next steps
 - Run `./gradlew extractConventions applyLicenseHeader` to apply MIT headers to all Java files

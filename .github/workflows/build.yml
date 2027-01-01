@@ -41,3 +41,19 @@ jobs:
           name: fce-jar
           path: build/libs/fce-*.jar
           retention-days: 30
+
+      - name: Generate .meta file
+        run: |
+          COMMIT=$(git rev-parse --short HEAD)
+          VERSION=$(./gradlew -q printVersion)
+          MOD_ID=$(grep '^mod_id =' gradle.properties | cut -d'=' -f2 | tr -d ' ')
+          echo "h:${COMMIT}" > build/libs/fce.meta
+          echo "v:${VERSION}" >> build/libs/fce.meta
+          echo "r:${MOD_ID}" >> build/libs/fce.meta
+
+      - name: Upload .meta artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: fce-meta
+          path: build/libs/fce.meta
+          retention-days: 30

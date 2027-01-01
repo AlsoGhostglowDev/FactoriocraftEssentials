@@ -48,6 +48,15 @@
 - Add tests per user's future plans
 - Consider restoring `cleanroom.userdev()` if the joptsimple bug is fixed upstream
 
+## CI artifacts
+- `fce-jar` — the built mod jar (`build/libs/fce-*.jar`)
+- `fce-meta` — `.meta` file with commit hash, mod version, mod id:
+  ```
+  h:{commit hash}
+  v:{mod version}
+  r:{mod id}
+  ```
+
 ## Planned features (per user)
 - Custom main menu (pending)
 - Custom structures (pending)

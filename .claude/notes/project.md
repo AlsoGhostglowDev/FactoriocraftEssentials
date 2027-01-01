@@ -15,7 +15,7 @@
 - License: **MIT** (`conventions.license = free`) — modpack-friendly, most popular on Modrinth
 
 ## Status
-- `gradle.properties` updated: identity, MIT license, javaMajor=25, `org.gradle.java.home` points to JDK 25
+- `gradle.properties` updated: identity, MIT license, javaMajor=25 (org.gradle.java.home removed — was Windows-only path, breaks Linux CI runners)
 - Source moved: `com/example/modid/ExampleMod.java` → `com/ghostglowdev/fce/FactoriocraftEssentials.java`
 - MIT header applied to `FactoriocraftEssentials.java`
 - `extractConventions applyLicenseHeader` NOT yet run (ran once on 0 files since header was already applied manually)

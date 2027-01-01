@@ -19,7 +19,7 @@
 - Source moved: `com/example/modid/ExampleMod.java` → `com/ghostglowdev/fce/FactoriocraftEssentials.java`
 - MIT header applied to `FactoriocraftEssentials.java`
 - `extractConventions applyLicenseHeader` NOT yet run (ran once on 0 files since header was already applied manually)
-- `./gradlew jar` WORKS ✅ → `build/libs/fce-0.0.1-master.9.local.dirty.jar`
+- `./gradlew jar` WORKS ✅ → `build/libs/fce-0.0.1-master.19.local.dirty.jar`
 
 ## Build: WORKING ✅
 - Jar contains: `META-INF/MANIFEST.MF`, `com/ghostglowdev/fce/FactoriocraftEssentials.class`, `mcmod.info`, `pack.mcmeta`
@@ -68,6 +68,11 @@
   - `title_postfix`
   - Default: "Factoriocraft v{MOD_VERSION}"
   - Uses reflection to call org.lwjgl.opengl.Display.setTitle() directly (avoids compile-time Minecraft dependency; setting Minecraft.displayTitle field alone doesn't change OS window title after createDisplay has run)
+- F1 keybind → console window ✅ IMPLEMENTED
+  - Press F1 to open/close a Swing terminal window
+  - Console window captures System.out/System.err via custom PrintStream
+  - Uses LWJGL Keyboard polling (50ms interval) since Forge event classes aren't on compile classpath with regular Maven dependency
+  - Keybind: `key.fce.console` (F1)
 - Config for modpack version (easier versioning index for 3rd party modpacks) (pending)
 
 ## Future (per user)

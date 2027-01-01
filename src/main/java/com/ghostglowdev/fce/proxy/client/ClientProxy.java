@@ -6,6 +6,7 @@
 package com.ghostglowdev.fce.proxy.client;
 
 import com.ghostglowdev.fce.FactoriocraftEssentials;
+import com.ghostglowdev.fce.client.KeybindHandler;
 import com.ghostglowdev.fce.config.ModConfig;
 import com.ghostglowdev.fce.proxy.CommonProxy;
 
@@ -20,6 +21,7 @@ public class ClientProxy extends CommonProxy {
     public void init(FMLInitializationEvent event) {
         super.init(event);
         applyTitle();
+        KeybindHandler.init();
     }
 
     /**

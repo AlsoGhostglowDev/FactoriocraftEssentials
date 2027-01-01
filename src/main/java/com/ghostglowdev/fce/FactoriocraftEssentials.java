@@ -17,6 +17,8 @@ import net.minecraftforge.fml.common.SidedProxy;
 import net.minecraftforge.fml.common.event.FMLInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
 
+import java.io.File;
+
 @Mod(modid = "@{MOD_ID}", name = "@{MOD_NAME}", version = "@{MOD_VERSION}")
 public class FactoriocraftEssentials {
 
@@ -35,7 +37,8 @@ public class FactoriocraftEssentials {
 
     @Mod.EventHandler
     public void preInit(FMLPreInitializationEvent event) {
-        config = new ModConfig(event.getSuggestedConfigurationFile());
+        File configFile = new File(event.getModConfigurationDirectory(), "fce.json");
+        config = new ModConfig(configFile);
         proxy.preInit(event);
     }
 

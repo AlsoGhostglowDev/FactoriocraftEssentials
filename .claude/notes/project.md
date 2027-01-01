@@ -61,7 +61,7 @@
 - Custom main menu (pending)
 - Custom structures (pending)
 - Replace the window title ✅ IMPLEMENTED
-  - Config file: `config/fce.json` (pretty-printed JSON via Gson)
+  - Config file: `config/fce.json` (pretty-printed JSON via Gson, passed explicitly instead of Forge's suggested `.cfg` path)
   - `title_override` (with {MOD_VERSION}, {MOD_VERSION_MAJOR}, {MOD_VERSION_MINOR}, {MOD_VERSION_PATCH} placeholders)
   - `title_override` also supports {PACK_VERSION} = "2.5.0" (hardcoded pack version) and {PACK_VERSION_MAJOR}, {PACK_VERSION_MINOR}, {PACK_VERSION_PATCH}
   - `title_prefix`

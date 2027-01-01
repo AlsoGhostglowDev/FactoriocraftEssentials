@@ -19,7 +19,7 @@ import java.io.IOException;
 
 public class ModConfig {
 
-    public String titleOverride = "Factoriocraft v{MOD_VERSION}";
+    public String titleOverride = "Factoriocraft v{PACK_VERSION}";
     public String titlePrefix = "";
     public String titlePostfix = "";
 

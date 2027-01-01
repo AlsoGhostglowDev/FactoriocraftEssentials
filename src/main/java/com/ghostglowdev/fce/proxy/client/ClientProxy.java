@@ -55,7 +55,7 @@ public class ClientProxy extends CommonProxy {
             sb.append(prefix).append(" ");
         }
         sb.append(override != null && !override.isEmpty() ? override
-            : "Factoriocraft v" + FactoriocraftEssentials.MOD_VERSION);
+            : "Factoriocraft v" + FactoriocraftEssentials.PACK_VERSION);
         if (postfix != null && !postfix.isEmpty()) {
             sb.append(" ").append(postfix);
         }

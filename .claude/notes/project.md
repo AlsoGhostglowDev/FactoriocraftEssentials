@@ -42,6 +42,10 @@
 - Java 8 (Zulu): installed locally (on PATH, first)
 - Gradle 9.8.1 requires JVM 17+, so org.gradle.java.home points to Java 25
 
+## Local build scripts
+- `build.ps1` — PowerShell: sets JAVA_HOME to JDK 25, runs `./gradlew jar --no-configuration-cache`
+- `build.cmd` — Command Prompt: same thing for cmd.exe
+
 ## Next steps
 - Run `./gradlew extractConventions applyLicenseHeader` to apply MIT headers to all Java files
 - Test the jar in Forge 1.12.2 mods/ folder
@@ -66,7 +70,7 @@
   - `title_override` also supports {PACK_VERSION} = "2.5.0" (hardcoded pack version) and {PACK_VERSION_MAJOR}, {PACK_VERSION_MINOR}, {PACK_VERSION_PATCH}
   - `title_prefix`
   - `title_postfix`
-  - Default: "Factoriocraft v{MOD_VERSION}"
+  - Default: "Factoriocraft v{PACK_VERSION}"
   - Uses reflection to call org.lwjgl.opengl.Display.setTitle() directly (avoids compile-time Minecraft dependency; setting Minecraft.displayTitle field alone doesn't change OS window title after createDisplay has run)
 - F1 keybind → console window ✅ IMPLEMENTED
   - Press F1 to open/close a Swing terminal window

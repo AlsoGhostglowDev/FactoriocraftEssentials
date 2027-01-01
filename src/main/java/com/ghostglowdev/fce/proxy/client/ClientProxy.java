@@ -61,12 +61,9 @@ public class ClientProxy extends CommonProxy {
         String title = sb.toString();
 
         try {
-            Class<?> mcClass = Class.forName("net.minecraft.client.Minecraft");
-            Object minecraft = mcClass.getMethod("getMinecraft").invoke(null);
-            if (minecraft != null) {
-                mcClass.getField("displayTitle").set(minecraft, title);
-                FactoriocraftEssentials.LOGGER.info("Window title set to: {}", title);
-            }
+            Class<?> displayClass = Class.forName("org.lwjgl.opengl.Display");
+            displayClass.getMethod("setTitle", String.class).invoke(null, title);
+            FactoriocraftEssentials.LOGGER.info("Window title set to: {}", title);
         } catch (Exception e) {
             FactoriocraftEssentials.LOGGER.error("Failed to set window title", e);
         }

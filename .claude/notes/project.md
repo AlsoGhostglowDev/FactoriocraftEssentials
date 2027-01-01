@@ -67,7 +67,7 @@
   - `title_prefix`
   - `title_postfix`
   - Default: "Factoriocraft v{MOD_VERSION}"
-  - Uses reflection for Minecraft class access (CleanroomGradle 0.7.x PrepareUserdev transform incompatible with Java 25)
+  - Uses reflection to call org.lwjgl.opengl.Display.setTitle() directly (avoids compile-time Minecraft dependency; setting Minecraft.displayTitle field alone doesn't change OS window title after createDisplay has run)
 - Config for modpack version (easier versioning index for 3rd party modpacks) (pending)
 
 ## Future (per user)

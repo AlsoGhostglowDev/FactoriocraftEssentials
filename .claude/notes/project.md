@@ -19,11 +19,13 @@
 - Source moved: `com/example/modid/ExampleMod.java` → `com/ghostglowdev/fce/FactoriocraftEssentials.java`
 - MIT header applied to `FactoriocraftEssentials.java`
 - `extractConventions applyLicenseHeader` NOT yet run (ran once on 0 files since header was already applied manually)
-- `./gradlew jar` WORKS ✅ → `build/libs/fce-0.0.1-master.1.local.dirty.jar`
+- `./gradlew jar` WORKS ✅ → `build/libs/fce-0.0.1-master.9.local.dirty.jar`
 
 ## Build: WORKING ✅
 - Jar contains: `META-INF/MANIFEST.MF`, `com/ghostglowdev/fce/FactoriocraftEssentials.class`, `mcmod.info`, `pack.mcmeta`
-- `mcmod.info` tokens correctly resolved: modid=fce, name=Factoriocraft Essentials, version=0.0.1-master.1.local.dirty, author=GhostglowDev
+- `mcmod.info` tokens correctly resolved: modid=fce, name=Factoriocraft Essentials, version=0.0.1-master.9.local.dirty, author=GhostglowDev
+- **Keep only the latest jar in build/libs/** — delete older versions after each successful build
+
 
 ## Build workaround (build.gradle modified)
 - CleanroomGradle 0.7.x `PrepareUserdev` transform doesn't include joptsimple (transitive dep of cleanroom-userdev) in the forked AccessTransformer JVM classpath → `NoClassDefFoundError: joptsimple/ValueConverter` on Java 25

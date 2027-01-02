@@ -26,6 +26,8 @@ public class ModConfig {
     public boolean mainMenuEnabled = true;
     public String mainMenuTitle = "Factoriocraft Essentials";
     public String mainMenuVideo = ""; // path to video file for main menu background (ffmpeg required)
+    public String mainMenuSlideshowImages = ""; // comma-separated image paths for slideshow fallback
+    public int mainMenuSlideshowInterval = 100; // ticks between slideshow image changes
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private final File configFile;
@@ -49,6 +51,8 @@ public class ModConfig {
             mainMenuEnabled = getBoolean(obj, "main_menu_enabled", true);
             mainMenuTitle = getString(obj, "main_menu_title", "Factoriocraft Essentials");
             mainMenuVideo = getString(obj, "main_menu_video", "");
+            mainMenuSlideshowImages = getString(obj, "main_menu_slideshow_images", "");
+            mainMenuSlideshowInterval = getInt(obj, "main_menu_slideshow_interval", 100);
         } catch (Exception e) {
             FactoriocraftEssentials.LOGGER.error("Failed to load config, using defaults", e);
             save();
@@ -65,6 +69,8 @@ public class ModConfig {
             obj.addProperty("main_menu_enabled", mainMenuEnabled);
             obj.addProperty("main_menu_title", mainMenuTitle);
             obj.addProperty("main_menu_video", mainMenuVideo);
+            obj.addProperty("main_menu_slideshow_images", mainMenuSlideshowImages);
+            obj.addProperty("main_menu_slideshow_interval", mainMenuSlideshowInterval);
             try (FileWriter writer = new FileWriter(configFile)) {
                 GSON.toJson(obj, writer);
             }
@@ -83,6 +89,13 @@ public class ModConfig {
     private static boolean getBoolean(JsonObject obj, String key, boolean defaultValue) {
         if (obj.has(key) && obj.get(key).isJsonPrimitive()) {
             return obj.get(key).getAsBoolean();
+        }
+        return defaultValue;
+    }
+
+    private static int getInt(JsonObject obj, String key, int defaultValue) {
+        if (obj.has(key) && obj.get(key).isJsonPrimitive()) {
+            return obj.get(key).getAsInt();
         }
         return defaultValue;
     }

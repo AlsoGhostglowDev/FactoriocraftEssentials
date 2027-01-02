@@ -15,6 +15,7 @@ import net.minecraft.client.gui.GuiYesNoCallback;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
+import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.util.ResourceLocation;
 
 /**
@@ -25,10 +26,12 @@ import net.minecraft.util.ResourceLocation;
  * (e.g. {@code field_146297_k} for {@code mc}) because they come from an SRG-mapped jar
  * on the compile classpath.
  * <p>
- * Supports an optional ffmpeg-driven video background via {@link VideoTexture}. When
- * {@link ModConfig#mainMenuVideo} is set, the video plays as the menu background.
- * Otherwise a dark solid background is shown.
- * <p>
+ * Background selection logic:
+ * <ul>
+ *   <li>If ffmpeg is installed AND {@link ModConfig#mainMenuVideo} is set → play video via {@link VideoTexture}</li>
+ *   <li>Else if slideshow images are configured → cycle through images via {@link SlideshowRenderer}</li>
+ *   <li>Else → dark solid background ({@code 0xFF111111})</li>
+ * </ul>
  * Note: SRG names are mapped to obfuscated names at runtime by Forge's FML, so this code
  * works in both development and production environments.
  */
@@ -48,9 +51,10 @@ public class GuiCustomMainMenu extends GuiScreen implements GuiYesNoCallback {
     private GuiButton btnOptions;
     private GuiButton btnQuit;
 
-    // Video background
+    // Background
     private VideoTexture videoTexture;
     private ResourceLocation videoLoc;
+    private SlideshowRenderer slideshow;
 
     public GuiCustomMainMenu() {
         this.config = FactoriocraftEssentials.config;
@@ -75,21 +79,72 @@ public class GuiCustomMainMenu extends GuiScreen implements GuiYesNoCallback {
         btnQuit = new GuiButton(BTN_QUIT, x, y + 48, buttonWidth, buttonHeight, "Quit to Desktop");
         this.field_146292_n.add(btnQuit);
 
-        // --- Video background ---
-        if (config != null && config.mainMenuVideo != null && !config.mainMenuVideo.isEmpty()) {
+        // --- Background: video or slideshow or dark ---
+        initBackground();
+    }
+
+    /**
+     * Decides which background to use: video (if ffmpeg available + video path set),
+     * slideshow (if images configured), or dark solid (fallback).
+     */
+    private void initBackground() {
+        ModConfig cfg = FactoriocraftEssentials.config;
+        if (cfg == null) {
+            return;
+        }
+
+        boolean ffmpegAvailable = VideoTexture.isFfmpegAvailable();
+        boolean videoConfigured = cfg.mainMenuVideo != null && !cfg.mainMenuVideo.isEmpty();
+
+        if (ffmpegAvailable && videoConfigured) {
             try {
                 videoTexture = new VideoTexture(this.field_146294_l, this.field_146295_m,
-                        config.mainMenuVideo);
+                        cfg.mainMenuVideo);
                 videoLoc = new ResourceLocation("fce", "main_menu_video");
-                this.field_146297_k.func_110434_K() // mc.getTextureManager()
-                        .func_110580_a(videoLoc, videoTexture); // loadTickableTexture
+                TextureManager tm = this.field_146297_k.func_110434_K(); // mc.getTextureManager()
+                tm.func_110580_a(videoLoc, videoTexture); // loadTickableTexture
                 FactoriocraftEssentials.LOGGER.info("Video background enabled: {}",
-                        config.mainMenuVideo);
+                        cfg.mainMenuVideo);
             } catch (Exception e) {
                 FactoriocraftEssentials.LOGGER.error("Failed to initialize video background", e);
                 videoTexture = null;
                 videoLoc = null;
+                initSlideshow(); // fallback to slideshow
             }
+        } else {
+            initSlideshow();
+        }
+    }
+
+    /**
+     * Initializes the slideshow background from config.
+     */
+    private void initSlideshow() {
+        ModConfig cfg = FactoriocraftEssentials.config;
+        if (cfg == null) {
+            return;
+        }
+
+        String images = cfg.mainMenuSlideshowImages;
+        if (images == null || images.isEmpty()) {
+            return; // no slideshow configured → dark background
+        }
+
+        slideshow = new SlideshowRenderer(cfg.mainMenuSlideshowInterval);
+        for (String path : images.split(",")) {
+            String trimmed = path.trim();
+            if (!trimmed.isEmpty()) {
+                slideshow.addImage(trimmed);
+            }
+        }
+
+        if (slideshow.hasImages()) {
+            TextureManager tm = this.field_146297_k.func_110434_K(); // mc.getTextureManager()
+            slideshow.registerTextures(tm);
+            FactoriocraftEssentials.LOGGER.info("Slideshow background enabled with {} image(s)",
+                    slideshow.hasImages() ? "configured" : "0");
+        } else {
+            slideshow = null;
         }
     }
 
@@ -100,6 +155,8 @@ public class GuiCustomMainMenu extends GuiScreen implements GuiYesNoCallback {
         // --- Background ---
         if (videoTexture != null && videoLoc != null) {
             drawVideoBackground();
+        } else if (slideshow != null && slideshow.hasImages()) {
+            drawSlideshowBackground();
         } else {
             drawCustomBackground();
         }
@@ -152,6 +209,10 @@ public class GuiCustomMainMenu extends GuiScreen implements GuiYesNoCallback {
             videoTexture.close();
             videoTexture = null;
         }
+        if (slideshow != null) {
+            slideshow.cleanup();
+            slideshow = null;
+        }
         super.func_146269_k();
     }
 
@@ -160,8 +221,8 @@ public class GuiCustomMainMenu extends GuiScreen implements GuiYesNoCallback {
      * Binds the video texture and draws a full-screen textured quad.
      */
     private void drawVideoBackground() {
-        this.field_146297_k.func_110434_K() // mc.getTextureManager()
-                .func_110577_a(videoLoc); // bindTexture
+        TextureManager tm = this.field_146297_k.func_110434_K(); // mc.getTextureManager()
+        tm.func_110577_a(videoLoc); // bindTexture
 
         Tessellator tessellator = Tessellator.func_178181_a(); // getInstance()
         BufferBuilder buffer = tessellator.func_178180_c(); // getBuffer()
@@ -171,31 +232,66 @@ public class GuiCustomMainMenu extends GuiScreen implements GuiYesNoCallback {
         // SRG: func_181668_a(int, VertexFormat)  MCP: begin(int, VertexFormat)
         buffer.func_181668_a(7, DefaultVertexFormats.field_181704_d); // GL_QUADS, POSITION_TEX_COLOR
 
-        // Bottom-left
         buffer.func_178987_a(0, h, 0);   // pos(x, y, z)
         buffer.func_187315_a(0, 1);      // tex(u, v)
         buffer.func_178962_a(255, 255, 255, 255); // color(r, g, b, a)
         buffer.func_181675_d();          // endVertex()
 
-        // Top-left
         buffer.func_178987_a(0, 0, 0);
         buffer.func_187315_a(0, 0);
         buffer.func_178962_a(255, 255, 255, 255);
         buffer.func_181675_d();
 
-        // Top-right
         buffer.func_178987_a(w, 0, 0);
         buffer.func_187315_a(1, 0);
         buffer.func_178962_a(255, 255, 255, 255);
         buffer.func_181675_d();
 
-        // Bottom-right
         buffer.func_178987_a(w, h, 0);
         buffer.func_187315_a(1, 1);
         buffer.func_178962_a(255, 255, 255, 255);
         buffer.func_181675_d();
 
         tessellator.func_78381_a(); // draw()
+    }
+
+    /*──────────────────────────── slideshow background ────────────────────────*/
+    /**
+     * Advances the slideshow tick, binds the current image, and draws it.
+     */
+    private void drawSlideshowBackground() {
+        slideshow.tick();
+        TextureManager tm = this.field_146297_k.func_110434_K(); // mc.getTextureManager()
+        slideshow.bindCurrent(tm);
+
+        Tessellator tessellator = Tessellator.func_178181_a();
+        BufferBuilder buffer = tessellator.func_178180_c();
+        int w = this.field_146294_l;
+        int h = this.field_146295_m;
+
+        buffer.func_181668_a(7, DefaultVertexFormats.field_181704_d);
+
+        buffer.func_178987_a(0, h, 0);
+        buffer.func_187315_a(0, 1);
+        buffer.func_178962_a(255, 255, 255, 255);
+        buffer.func_181675_d();
+
+        buffer.func_178987_a(0, 0, 0);
+        buffer.func_187315_a(0, 0);
+        buffer.func_178962_a(255, 255, 255, 255);
+        buffer.func_181675_d();
+
+        buffer.func_178987_a(w, 0, 0);
+        buffer.func_187315_a(1, 0);
+        buffer.func_178962_a(255, 255, 255, 255);
+        buffer.func_181675_d();
+
+        buffer.func_178987_a(w, h, 0);
+        buffer.func_187315_a(1, 1);
+        buffer.func_178962_a(255, 255, 255, 255);
+        buffer.func_181675_d();
+
+        tessellator.func_78381_a();
     }
 
     /*──────────────────────────── background ──────────────────────────────────*/

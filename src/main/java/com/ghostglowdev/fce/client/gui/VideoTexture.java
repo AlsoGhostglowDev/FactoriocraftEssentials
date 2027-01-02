@@ -255,4 +255,20 @@ public class VideoTexture extends DynamicTexture implements ITickableTextureObje
     String getVideoPath() {
         return videoPath;
     }
+
+    /**
+     * Checks whether ffmpeg is installed and on the system PATH.
+     * Runs {@code ffmpeg -version} and checks the exit code.
+     */
+    public static boolean isFfmpegAvailable() {
+        try {
+            Process pb = new ProcessBuilder("ffmpeg", "-version")
+                    .redirectErrorStream(true)
+                    .start();
+            int exitCode = pb.waitFor();
+            return exitCode == 0;
+        } catch (Exception e) {
+            return false;
+        }
+    }
 }

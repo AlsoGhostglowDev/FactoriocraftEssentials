@@ -66,13 +66,18 @@
   - `GuiCustomMainMenu extends GuiScreen` — fully custom main menu screen, modeled after lumien231's Custom Main Menu mod (MIT)
   - `MainMenuHandler` hooks `GuiOpenEvent` to swap vanilla `GuiMainMenu` for `GuiCustomMainMenu`
   - Hardcoded features: custom title, 3 buttons (Factory, Options, Quit-to-Desktop with confirmation)
-  - Video background (Option A): `VideoTexture extends DynamicTexture implements ITickableTextureObject`
+  - Background selection (video → slideshow → dark fallback):
+    1. If ffmpeg installed AND `mainMenuVideo` set → `VideoTexture` plays video (ffmpeg rawvideo decode → RGBA frames → OpenGL texture)
+    2. Else if `mainMenuSlideshowImages` configured → `SlideshowRenderer` cycles through images (ImageIO → DynamicTexture → TextureManager)
+    3. Else → dark solid background (0xFF111111)
+  - `VideoTexture extends DynamicTexture implements ITickableTextureObject`
     - Spawns ffmpeg to decode video to raw RGBA frames piped to stdout
-    - Reader thread converts RGBA→ARGB and publishes frames
-    - TextureManager ticks `func_110550_d()` each frame to upload to OpenGL
-    - Loops video by restarting ffmpeg when stream ends
-    - Requires ffmpeg on system PATH; falls back to dark background if ffmpeg unavailable
-  - Config: `mainMenuEnabled` (default true), `mainMenuTitle` (default "Factoriocraft Essentials"), `mainMenuVideo` (default "", path to video file)
+    - Reader thread converts RGBA→ARGB and publishes frames via synchronized handshake
+    - `func_110550_d()` (ITickable tick) uploads latest frame each render tick
+    - Loops video by restarting ffmpeg on stream end
+    - `static isFfmpegAvailable()` checks `ffmpeg -version` exit code
+  - `SlideshowRenderer` loads images via ImageIO, wraps as DynamicTexture, cycles at configurable tick interval
+  - Config: `mainMenuEnabled` (true), `mainMenuTitle` ("Factoriocraft Essentials"), `mainMenuVideo` (""), `mainMenuSlideshowImages` (""), `mainMenuSlideshowInterval` (100)
   - Registered in `ClientProxy.init()` via `MinecraftForge.EVENT_BUS.register(new MainMenuHandler())`
   - Minecraft classes accessed via SRG names (e.g. `field_146297_k` = `mc`, `func_73866_w_` = `initGui`)
   - SRG Minecraft jar added to `libs/minecraft-srg.jar` and `build.gradle` (`implementation files(file('libs/minecraft-srg.jar'))`)

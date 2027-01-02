@@ -166,7 +166,7 @@ public class GuiCustomMainMenu extends GuiScreen implements GuiYesNoCallback {
         // --- Draw custom title ---
         String title = (config != null && config.mainMenuTitle != null && !config.mainMenuTitle.isEmpty())
                 ? config.mainMenuTitle
-                : "Factoriocraft Essentials";
+                : "Factoriocraft";
         int titleWidth = this.field_146289_q.func_78256_a(title); // fontRenderer.getStringWidth
         int titleX = this.field_146294_l / 2 - titleWidth / 2;
         this.field_146289_q.func_78276_b(title, titleX, 25, 0xFFFFFF); // fontRenderer.drawString
@@ -187,8 +187,8 @@ public class GuiCustomMainMenu extends GuiScreen implements GuiYesNoCallback {
             // TODO: open options screen
         } else if (button == btnQuit) {
             this.field_146297_k.func_147108_a( // mc.displayGuiScreen
-                new GuiYesNo(this, "Quit Game",
-                    "Are you sure you want to quit Factoriocraft Essentials?",
+                new GuiYesNo(this, "",
+                    "Are you sure you want to quit Factoriocraft?",
                     BTN_QUIT_CONFIRM));
         }
     }

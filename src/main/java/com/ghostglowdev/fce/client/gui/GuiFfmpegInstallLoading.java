@@ -128,16 +128,14 @@ public class GuiFfmpegInstallLoading extends GuiScreen {
         int cy = this.field_146295_m / 2 - 60;
 
         if (failed) {
-            drawCentered("ffmpeg Installation Failed", cx, cy - 20, 0xFF5555);
+            drawCentered("FFmpeg Installation Failed", cx, cy - 20, 0xFF5555);
             if (installError != null) {
                 drawCentered(installError, cx, cy, 0x808080);
             }
-            drawCentered("Click below to open the main menu without video.", cx, cy + 20, 0x808080);
         } else if (installed) {
-            drawCentered("ffmpeg Installed", cx, cy - 20, 0x55FF55);
-            drawCentered("Click below to open the main menu.", cx, cy, 0x808080);
+            drawCentered("FFmpeg Successfully Installed", cx, cy - 20, 0x55FF55);
         } else {
-            drawCentered("Installing ffmpeg...", cx, cy - 20, 0xFFFFFF);
+            drawCentered("Installing FFmpeg...", cx, cy - 20, 0xFFFFFF);
             drawCentered(status, cx, cy, 0x808080);
 
             // Total size line

@@ -156,8 +156,14 @@ public class GuiFfmpegInstallLoading extends GuiScreen {
     protected void func_146284_a(GuiButton button) { // actionPerformed
         if (button == btnAction) {
             if (installing && !installed && !failed) {
-                // Cancel the in-progress install
+                // Cancel — immediately transition state so the button text
+                // changes to "Go to Main Menu" without waiting for the
+                // background download thread to notice the disconnect.
                 installer.cancel();
+                installing = false;
+                failed = true;
+                installError = "Cancelled";
+                addActionButton();
             } else {
                 // Go to main menu (with video if installed, without if failed)
                 this.field_146297_k.func_147108_a(new GuiCustomMainMenu()); // mc.displayGuiScreen

@@ -25,6 +25,7 @@ public class ModConfig {
 
     public boolean mainMenuEnabled = true;
     public String mainMenuTitle = "Factoriocraft Essentials";
+    public String mainMenuVideo = ""; // path to video file for main menu background (ffmpeg required)
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private final File configFile;
@@ -47,6 +48,7 @@ public class ModConfig {
             titlePostfix = getString(obj, "title_postfix", "");
             mainMenuEnabled = getBoolean(obj, "main_menu_enabled", true);
             mainMenuTitle = getString(obj, "main_menu_title", "Factoriocraft Essentials");
+            mainMenuVideo = getString(obj, "main_menu_video", "");
         } catch (Exception e) {
             FactoriocraftEssentials.LOGGER.error("Failed to load config, using defaults", e);
             save();
@@ -62,6 +64,7 @@ public class ModConfig {
             obj.addProperty("title_postfix", titlePostfix);
             obj.addProperty("main_menu_enabled", mainMenuEnabled);
             obj.addProperty("main_menu_title", mainMenuTitle);
+            obj.addProperty("main_menu_video", mainMenuVideo);
             try (FileWriter writer = new FileWriter(configFile)) {
                 GSON.toJson(obj, writer);
             }

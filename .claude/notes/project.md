@@ -65,12 +65,19 @@
 - Custom main menu ✅ IMPLEMENTED (full replacement, CustomMainMenu-style)
   - `GuiCustomMainMenu extends GuiScreen` — fully custom main menu screen, modeled after lumien231's Custom Main Menu mod (MIT)
   - `MainMenuHandler` hooks `GuiOpenEvent` to swap vanilla `GuiMainMenu` for `GuiCustomMainMenu`
-  - Hardcoded features: dark background, custom title, 3 buttons (Factory, Options, Quit-to-Desktop with confirmation)
-  - Config: `mainMenuEnabled` (default true), `mainMenuTitle` (default "Factoriocraft Essentials")
+  - Hardcoded features: custom title, 3 buttons (Factory, Options, Quit-to-Desktop with confirmation)
+  - Video background (Option A): `VideoTexture extends DynamicTexture implements ITickableTextureObject`
+    - Spawns ffmpeg to decode video to raw RGBA frames piped to stdout
+    - Reader thread converts RGBA→ARGB and publishes frames
+    - TextureManager ticks `func_110550_d()` each frame to upload to OpenGL
+    - Loops video by restarting ffmpeg when stream ends
+    - Requires ffmpeg on system PATH; falls back to dark background if ffmpeg unavailable
+  - Config: `mainMenuEnabled` (default true), `mainMenuTitle` (default "Factoriocraft Essentials"), `mainMenuVideo` (default "", path to video file)
   - Registered in `ClientProxy.init()` via `MinecraftForge.EVENT_BUS.register(new MainMenuHandler())`
   - Minecraft classes accessed via SRG names (e.g. `field_146297_k` = `mc`, `func_73866_w_` = `initGui`)
   - SRG Minecraft jar added to `libs/minecraft-srg.jar` and `build.gradle` (`implementation files(file('libs/minecraft-srg.jar'))`)
   - Build: `./gradlew jar` works ✅ (JAVA_HOME must point to JDK 25)
+  - ⚠️ `./gradlew runClient` won't work due to joptsimple/Java 25 issue — mod compiles but can't launch from Gradle
 - Custom structures (pending)
 - Replace the window title ✅ IMPLEMENTED
   - Config file: `config/fce.json` (pretty-printed JSON via Gson, passed explicitly instead of Forge's suggested `.cfg` path)

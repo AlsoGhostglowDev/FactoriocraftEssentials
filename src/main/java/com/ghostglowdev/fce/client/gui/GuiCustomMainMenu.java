@@ -12,6 +12,10 @@ import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.GuiYesNo;
 import net.minecraft.client.gui.GuiYesNoCallback;
+import net.minecraft.client.renderer.Tessellator;
+import net.minecraft.client.renderer.BufferBuilder;
+import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
+import net.minecraft.util.ResourceLocation;
 
 /**
  * Custom main menu screen that fully replaces the vanilla {@link net.minecraft.client.gui.GuiMainMenu}.
@@ -20,6 +24,10 @@ import net.minecraft.client.gui.GuiYesNoCallback;
  * instead of JSON configuration. Minecraft classes are accessed directly using SRG names
  * (e.g. {@code field_146297_k} for {@code mc}) because they come from an SRG-mapped jar
  * on the compile classpath.
+ * <p>
+ * Supports an optional ffmpeg-driven video background via {@link VideoTexture}. When
+ * {@link ModConfig#mainMenuVideo} is set, the video plays as the menu background.
+ * Otherwise a dark solid background is shown.
  * <p>
  * Note: SRG names are mapped to obfuscated names at runtime by Forge's FML, so this code
  * works in both development and production environments.
@@ -39,6 +47,10 @@ public class GuiCustomMainMenu extends GuiScreen implements GuiYesNoCallback {
     private GuiButton btnFactory;
     private GuiButton btnOptions;
     private GuiButton btnQuit;
+
+    // Video background
+    private VideoTexture videoTexture;
+    private ResourceLocation videoLoc;
 
     public GuiCustomMainMenu() {
         this.config = FactoriocraftEssentials.config;
@@ -62,14 +74,35 @@ public class GuiCustomMainMenu extends GuiScreen implements GuiYesNoCallback {
         this.field_146292_n.add(btnOptions);
         btnQuit = new GuiButton(BTN_QUIT, x, y + 48, buttonWidth, buttonHeight, "Quit to Desktop");
         this.field_146292_n.add(btnQuit);
+
+        // --- Video background ---
+        if (config != null && config.mainMenuVideo != null && !config.mainMenuVideo.isEmpty()) {
+            try {
+                videoTexture = new VideoTexture(this.field_146294_l, this.field_146295_m,
+                        config.mainMenuVideo);
+                videoLoc = new ResourceLocation("fce", "main_menu_video");
+                this.field_146297_k.func_110434_K() // mc.getTextureManager()
+                        .func_110580_a(videoLoc, videoTexture); // loadTickableTexture
+                FactoriocraftEssentials.LOGGER.info("Video background enabled: {}",
+                        config.mainMenuVideo);
+            } catch (Exception e) {
+                FactoriocraftEssentials.LOGGER.error("Failed to initialize video background", e);
+                videoTexture = null;
+                videoLoc = null;
+            }
+        }
     }
 
     /*──────────────────────────── drawScreen ──────────────────────────────────*/
     // SRG: func_73863_a(int, int, float)  MCP: drawScreen(int, int, float)
     @Override
     public void func_73863_a(int mouseX, int mouseY, float partialTicks) {
-        // --- Draw custom background (replaces vanilla panorama) ---
-        drawCustomBackground();
+        // --- Background ---
+        if (videoTexture != null && videoLoc != null) {
+            drawVideoBackground();
+        } else {
+            drawCustomBackground();
+        }
 
         // --- Draw custom title ---
         String title = (config != null && config.mainMenuTitle != null && !config.mainMenuTitle.isEmpty())
@@ -109,6 +142,60 @@ public class GuiCustomMainMenu extends GuiScreen implements GuiYesNoCallback {
             this.field_146297_k.func_71400_g(); // mc.shutdown()
         }
         this.field_146297_k.func_147108_a(this); // mc.displayGuiScreen(this)
+    }
+
+    /*──────────────────────────── screen closed ───────────────────────────────*/
+    // SRG: func_146269_k()  MCP: onGuiClosed()
+    @Override
+    public void func_146269_k() {
+        if (videoTexture != null) {
+            videoTexture.close();
+            videoTexture = null;
+        }
+        super.func_146269_k();
+    }
+
+    /*──────────────────────────── video background ────────────────────────────*/
+    /**
+     * Binds the video texture and draws a full-screen textured quad.
+     */
+    private void drawVideoBackground() {
+        this.field_146297_k.func_110434_K() // mc.getTextureManager()
+                .func_110577_a(videoLoc); // bindTexture
+
+        Tessellator tessellator = Tessellator.func_178181_a(); // getInstance()
+        BufferBuilder buffer = tessellator.func_178180_c(); // getBuffer()
+        int w = this.field_146294_l;
+        int h = this.field_146295_m;
+
+        // SRG: func_181668_a(int, VertexFormat)  MCP: begin(int, VertexFormat)
+        buffer.func_181668_a(7, DefaultVertexFormats.field_181704_d); // GL_QUADS, POSITION_TEX_COLOR
+
+        // Bottom-left
+        buffer.func_178987_a(0, h, 0);   // pos(x, y, z)
+        buffer.func_187315_a(0, 1);      // tex(u, v)
+        buffer.func_178962_a(255, 255, 255, 255); // color(r, g, b, a)
+        buffer.func_181675_d();          // endVertex()
+
+        // Top-left
+        buffer.func_178987_a(0, 0, 0);
+        buffer.func_187315_a(0, 0);
+        buffer.func_178962_a(255, 255, 255, 255);
+        buffer.func_181675_d();
+
+        // Top-right
+        buffer.func_178987_a(w, 0, 0);
+        buffer.func_187315_a(1, 0);
+        buffer.func_178962_a(255, 255, 255, 255);
+        buffer.func_181675_d();
+
+        // Bottom-right
+        buffer.func_178987_a(w, h, 0);
+        buffer.func_187315_a(1, 1);
+        buffer.func_178962_a(255, 255, 255, 255);
+        buffer.func_181675_d();
+
+        tessellator.func_78381_a(); // draw()
     }
 
     /*──────────────────────────── background ──────────────────────────────────*/

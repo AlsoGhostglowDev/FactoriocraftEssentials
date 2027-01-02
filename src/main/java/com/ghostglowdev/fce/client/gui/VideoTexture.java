@@ -61,7 +61,7 @@ public class VideoTexture extends DynamicTexture implements ITickableTextureObje
         Process process = null;
         try {
             ProcessBuilder pb = new ProcessBuilder(
-                "ffmpeg",
+                FfmpegInstaller.getFfmpegCommand(),
                 "-hide_banner",
                 "-loglevel", "error",
                 "-i", videoPath,
@@ -138,7 +138,7 @@ public class VideoTexture extends DynamicTexture implements ITickableTextureObje
                     }
                 }
                 Process restarted = new ProcessBuilder(
-                    "ffmpeg",
+                    FfmpegInstaller.getFfmpegCommand(),
                     "-hide_banner",
                     "-loglevel", "error",
                     "-i", getVideoPath(),
@@ -257,18 +257,10 @@ public class VideoTexture extends DynamicTexture implements ITickableTextureObje
     }
 
     /**
-     * Checks whether ffmpeg is installed and on the system PATH.
-     * Runs {@code ffmpeg -version} and checks the exit code.
+     * Checks whether ffmpeg is available either on the system PATH or installed
+     * to the game directory by {@link FfmpegInstaller}.
      */
     public static boolean isFfmpegAvailable() {
-        try {
-            Process pb = new ProcessBuilder("ffmpeg", "-version")
-                    .redirectErrorStream(true)
-                    .start();
-            int exitCode = pb.waitFor();
-            return exitCode == 0;
-        } catch (Exception e) {
-            return false;
-        }
+        return FfmpegInstaller.isAvailable();
     }
 }

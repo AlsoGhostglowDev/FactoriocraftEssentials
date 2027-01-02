@@ -41,6 +41,13 @@ public class ModConfig {
         load();
     }
 
+    /**
+     * Returns the config file on disk (typically {@code .minecraft/config/fce.json}).
+     */
+    public File getConfigFile() {
+        return configFile;
+    }
+
     public void load() {
         if (!configFile.exists()) {
             save(); // write defaults
@@ -102,25 +109,27 @@ public class ModConfig {
         sb.append("// Factoriocraft Essentials configuration\n");
         sb.append("//\n");
         sb.append("// Title formatting:\n");
-        sb.append("//   {PACK_VERSION} is replaced with the mod version at runtime.\n");
-        sb.append("//   title_override   - full custom title (overrides prefix/title/postfix when set)\n");
-        sb.append("//   title_prefix     - text shown before the main title\n");
-        sb.append("//   title_postfix    - text shown after the main title\n");
+        sb.append("//   {PACK_VERSION} is replaced with the mod version at runtime. (refers to the current Factoriocraft version)\n");
+        sb.append("//   {MOD_VERSION} is replaced with the mod version at runtime. (refers to the current FCE version)\n");
+        sb.append("//   MAJOR, MINOR and PATCH counterparts are also available. (e.g. {MOD_VERSION_MAJOR})\n");
+        sb.append("//   - title_override   - full custom title (overrides prefix/title/postfix when set)\n");
+        sb.append("//   - title_prefix     - text shown before the main title\n");
+        sb.append("//   - title_postfix    - text shown after the main title\n");
         sb.append("//\n");
         sb.append("// Main menu:\n");
-        sb.append("//   main_menu_enabled - set to false to keep the vanilla Minecraft main menu\n");
-        sb.append("//   main_menu_title   - title displayed on the custom main menu\n");
+        sb.append("//   - main_menu_enabled - set to false to keep the vanilla Minecraft main menu\n");
+        sb.append("//   - main_menu_title   - title displayed on the custom main menu\n");
         sb.append("//\n");
         sb.append("// Background:\n");
-        sb.append("//   main_menu_video   - path to a video file played as the background.\n");
+        sb.append("//   - main_menu_video   - path to a video file played as the background.\n");
         sb.append("//                        Requires ffmpeg. If ffmpeg is not installed or the\n");
         sb.append("//                        path is empty, the slideshow is used instead.\n");
         sb.append("//\n");
         sb.append("// Slideshow fallback (shown when video is unavailable):\n");
-        sb.append("//   main_menu_slideshow_images - list of image paths, cycled in order:\n");
+        sb.append("//   - main_menu_slideshow_images - list of image paths, cycled in order:\n");
         sb.append("//       \"assets/fce/textures/menu/slide1.png\"\n");
         sb.append("//       \"assets/fce/textures/menu/slide2.png\"\n");
-        sb.append("//   main_menu_slideshow_interval - ticks between image changes (20 ticks = 1s)\n");
+        sb.append("//   - main_menu_slideshow_interval - the interval in ticks between image changes (20 ticks = 1s)\n");
         sb.append("//\n");
         return sb.toString();
     }

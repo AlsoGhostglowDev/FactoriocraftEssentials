@@ -17,11 +17,10 @@ import net.minecraft.client.gui.GuiScreen;
  * States:
  * <ul>
  *   <li>INSTALLING — downloading + extracting, progress bar shown</li>
- *   <li>DONE — "Go to Main Menu" button appears</li>
- *   <li>FAILED — error message + "Retry" button</li>
+ *   <li>DONE — ffmpeg installed; "Go to Main Menu" opens the menu with video</li>
+ *   <li>FAILED — error message + "Retry"; "Go to Main Menu" opens the menu
+ *       without video (slideshow or dark background)</li>
  * </ul>
- * When the user clicks "Go to Main Menu", the custom main menu opens (which will
- * now detect the installed ffmpeg and play the video background).
  */
 public class GuiFfmpegInstallLoading extends GuiScreen {
 
@@ -108,9 +107,9 @@ public class GuiFfmpegInstallLoading extends GuiScreen {
     @Override
     protected void func_146284_a(GuiButton button) { // actionPerformed
         if (button == btnGoToMenu) {
-            if (installed) {
-                this.field_146297_k.func_147108_a(new GuiCustomMainMenu()); // mc.displayGuiScreen
-            }
+            // Always allowed: on success the menu gets video; on failure it falls
+            // back to slideshow/dark background.
+            this.field_146297_k.func_147108_a(new GuiCustomMainMenu()); // mc.displayGuiScreen
         } else if (button == btnRetry) {
             if (failed) {
                 installing = true;

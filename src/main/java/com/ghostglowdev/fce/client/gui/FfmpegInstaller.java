@@ -43,7 +43,7 @@ public class FfmpegInstaller {
     private final File ffmpegExe;
 
     public FfmpegInstaller(File gameDir) {
-        this.ffmpegDir = new File(gameDir, "ffmpeg");
+        this.ffmpegDir = new File(gameDir, "libs/ffmpeg");
         this.ffmpegExe = new File(ffmpegDir, "ffmpeg.exe");
     }
 
@@ -84,7 +84,7 @@ public class FfmpegInstaller {
     public static String getFfmpegCommand() {
         File gameDir = getGameDir();
         if (gameDir != null) {
-            File exe = new File(gameDir, "ffmpeg/ffmpeg.exe");
+            File exe = new File(gameDir, "libs/ffmpeg/ffmpeg.exe");
             if (exe.exists()) {
                 return exe.getAbsolutePath();
             }
@@ -110,7 +110,7 @@ public class FfmpegInstaller {
         }
         // Check our install location
         File gameDir = getGameDir();
-        return gameDir != null && new File(gameDir, "ffmpeg/ffmpeg.exe").exists();
+        return gameDir != null && new File(gameDir, "libs/ffmpeg/ffmpeg.exe").exists();
     }
 
     /**

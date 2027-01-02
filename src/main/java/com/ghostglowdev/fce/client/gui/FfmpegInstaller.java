@@ -7,8 +7,11 @@ package com.ghostglowdev.fce.client.gui;
 
 import com.ghostglowdev.fce.FactoriocraftEssentials;
 
+import org.apache.commons.compress.archivers.ArchiveEntry;
+import org.apache.commons.compress.archivers.sevenz.SevenZFile;
+import org.apache.commons.compress.archivers.sevenz.SevenZArchiveEntry;
+
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -17,34 +20,52 @@ import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipInputStream;
 
 /**
  * Installs a portable ffmpeg binary into the Minecraft game directory so that
  * {@link VideoTexture} can play video backgrounds without requiring ffmpeg on
  * the system PATH.
  * <p>
- * Downloads the official gyan.dev ffmpeg-release-essentials.zip (Windows,
- * static build), extracts {@code bin/ffmpeg.exe} into
- * {@code <game dir>/ffmpeg/ffmpeg.exe}, and reports progress via a callback.
- * All I/O runs on a caller-supplied background thread; this class performs no
- * threading itself.
+ * Downloads the official gyan.dev ffmpeg-release-essentials.7z (Windows,
+ * static build, ~35 MB), extracts {@code bin/ffmpeg.exe} into
+ * {@code <game dir>/libs/ffmpeg/ffmpeg.exe}, and reports progress via a
+ * callback. All I/O runs on a caller-supplied background thread; this class
+ * performs no threading itself.
+ * <p>
+ * Installation can be cancelled by setting {@link #cancelled} to {@code true};
+ * the download and extraction loops check this flag and stop early.
  */
 public class FfmpegInstaller {
 
     // Public static build from gyan.dev. Contains ffmpeg.exe + ffprobe.exe in bin/.
     private static final String FFMPEG_DOWNLOAD_URL =
-        "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip";
+        "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.7z";
 
     private static final int DOWNLOAD_BUFFER_SIZE = 8192;
 
     private final File ffmpegDir;
     private final File ffmpegExe;
 
+    private volatile boolean cancelled = false;
+
     public FfmpegInstaller(File gameDir) {
         this.ffmpegDir = new File(gameDir, "libs/ffmpeg");
         this.ffmpegExe = new File(ffmpegDir, "ffmpeg.exe");
+    }
+
+    /**
+     * Cancels any in-progress installation. The download/extraction loops check
+     * this flag and stop as soon as possible.
+     */
+    public void cancel() {
+        this.cancelled = true;
+    }
+
+    /**
+     * Returns true if a cancellation has been requested.
+     */
+    public boolean isCancelled() {
+        return cancelled;
     }
 
     /**
@@ -59,6 +80,27 @@ public class FfmpegInstaller {
      */
     public File getFfmpegPath() {
         return isInstalled() ? ffmpegExe : null;
+    }
+
+    /**
+     * Returns true if ffmpeg is available either on the system PATH or already
+     * installed to the game directory.
+     */
+    public static boolean isAvailable() {
+        // Check system PATH first (covers manual installs)
+        try {
+            Process pb = new ProcessBuilder("ffmpeg", "-version")
+                    .redirectErrorStream(true)
+                    .start();
+            if (pb.waitFor() == 0) {
+                return true;
+            }
+        } catch (Exception ignored) {
+            // fall through to game-dir check
+        }
+        // Check our install location
+        File gameDir = getGameDir();
+        return gameDir != null && new File(gameDir, "libs/ffmpeg/ffmpeg.exe").exists();
     }
 
     /**
@@ -93,31 +135,12 @@ public class FfmpegInstaller {
     }
 
     /**
-     * Returns true if ffmpeg is available either on the system PATH or already
-     * installed to the game directory.
-     */
-    public static boolean isAvailable() {
-        // Check system PATH first (covers manual installs)
-        try {
-            Process pb = new ProcessBuilder("ffmpeg", "-version")
-                    .redirectErrorStream(true)
-                    .start();
-            if (pb.waitFor() == 0) {
-                return true;
-            }
-        } catch (Exception ignored) {
-            // fall through to game-dir check
-        }
-        // Check our install location
-        File gameDir = getGameDir();
-        return gameDir != null && new File(gameDir, "libs/ffmpeg/ffmpeg.exe").exists();
-    }
-
-    /**
      * Downloads and installs ffmpeg. Reports status/progress through the
-     * callback. Returns true on success.
+     * callback. Returns true on success, false on failure or cancellation.
      */
     public boolean install(ProgressCallback callback) {
+        cancelled = false;
+
         if (isInstalled()) {
             return true;
         }
@@ -129,14 +152,17 @@ public class FfmpegInstaller {
                 callback.onStatus("Downloading ffmpeg...");
             }
 
-            File tempZip = File.createTempFile("fce-ffmpeg-", ".zip");
-            tempZip.deleteOnExit();
+            File tempArchive = File.createTempFile("fce-ffmpeg-", ".7z");
+            tempArchive.deleteOnExit();
 
             try {
-                downloadFile(new URL(FFMPEG_DOWNLOAD_URL), tempZip, callback);
+                downloadFile(new URL(FFMPEG_DOWNLOAD_URL), tempArchive, callback);
+                if (cancelled) {
+                    return false;
+                }
             } finally {
                 if (!isInstalled()) {
-                    tempZip.delete();
+                    tempArchive.delete();
                 }
             }
 
@@ -144,8 +170,8 @@ public class FfmpegInstaller {
                 callback.onStatus("Extracting ffmpeg...");
             }
 
-            boolean extracted = extractFfmpegFromZip(tempZip);
-            if (!extracted) {
+            boolean extracted = extractFfmpegFromSevenZ(tempArchive);
+            if (!extracted || cancelled) {
                 if (callback != null) {
                     callback.onError(new IOException("ffmpeg.exe not found in download archive"));
                 }
@@ -182,9 +208,15 @@ public class FfmpegInstaller {
             byte[] buf = new byte[DOWNLOAD_BUFFER_SIZE];
             int read;
             long total = 0;
+            long startTime = System.currentTimeMillis();
+
             while ((read = in.read(buf)) != -1) {
+                if (cancelled) {
+                    throw new IOException("Cancelled");
+                }
                 out.write(buf, 0, read);
                 total += read;
+
                 if (callback != null && contentLength > 0) {
                     int percent = (int) (total * 100L / contentLength);
                     callback.onProgress(percent, total, contentLength);
@@ -194,22 +226,25 @@ public class FfmpegInstaller {
     }
 
     /**
-     * Scans the zip for {@code .../bin/ffmpeg.exe} and extracts it to the
-     * install directory. Returns true on success.
+     * Scans the 7z archive for {@code .../bin/ffmpeg.exe} and extracts it to
+     * the install directory. Returns true on success.
      */
-    private boolean extractFfmpegFromZip(File zip) throws IOException {
-        try (ZipInputStream zis = new ZipInputStream(new FileInputStream(zip))) {
-            ZipEntry entry;
-            while ((entry = zis.getNextEntry()) != null) {
+    private boolean extractFfmpegFromSevenZ(File archive) throws IOException {
+        try (SevenZFile sevenZ = new SevenZFile(archive)) {
+            ArchiveEntry entry;
+            while ((entry = sevenZ.getNextEntry()) != null) {
+                if (cancelled) {
+                    return false;
+                }
                 String name = entry.getName().replace('\\', '/');
                 if (!entry.isDirectory() && name.endsWith("/bin/ffmpeg.exe")) {
                     Path target = ffmpegExe.toPath();
                     Files.createDirectories(target.getParent());
-                    Files.copy(zis, target, StandardCopyOption.REPLACE_EXISTING);
-                    zis.closeEntry();
+                    try (InputStream is = sevenZ.getInputStream((SevenZArchiveEntry) entry)) {
+                        Files.copy(is, target, StandardCopyOption.REPLACE_EXISTING);
+                    }
                     return true;
                 }
-                zis.closeEntry();
             }
         }
         return false;

@@ -8,37 +8,46 @@ package com.ghostglowdev.fce.client.gui;
 import com.ghostglowdev.fce.FactoriocraftEssentials;
 
 import java.io.File;
+import java.text.NumberFormat;
 
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiScreen;
 
 /**
- * Downloads and installs ffmpeg in the background while showing a progress bar.
+ * Downloads and installs ffmpeg in the background while showing a progress bar,
+ * download speed, and ETA.
+ * <p>
  * States:
  * <ul>
- *   <li>INSTALLING — downloading + extracting, progress bar shown</li>
- *   <li>DONE — ffmpeg installed; "Go to Main Menu" opens the menu with video</li>
- *   <li>FAILED — error message + "Retry"; "Go to Main Menu" opens the menu
- *       without video (slideshow or dark background)</li>
+ *   <li>INSTALLING — downloading + extracting; button shows "Cancel"</li>
+ *   <li>DONE — ffmpeg installed; button shows "Go to Main Menu"</li>
+ *   <li>FAILED — error message; button shows "Go to Main Menu" (menu opens
+ *       without video, falls back to slideshow/dark background)</li>
  * </ul>
+ * A single button slot is reused across all states — the button is replaced
+ * with a new one (renamed) when the state changes, rather than adding separate
+ * Cancel/Retry buttons.
  */
 public class GuiFfmpegInstallLoading extends GuiScreen {
 
-    private static final int BTN_GOTO_MENU = 7010;
-    private static final int BTN_RETRY = 7011;
+    private static final int BTN_ACTION = 7010;
 
-    private GuiButton btnGoToMenu;
-    private GuiButton btnRetry;
+    private GuiButton btnAction;
 
     private final FfmpegInstaller installer;
 
     private volatile boolean installing = true;
     private volatile boolean installed = false;
     private volatile boolean failed = false;
-    private volatile Throwable installError = null;
+    private volatile String installError = null;
 
     private String status = "Starting...";
     private int progress = 0;
+    private long totalBytes = 0;
+    private long downloadedBytes = 0;
+    private long downloadStartTime = 0;
+
+    private static final NumberFormat PERCENT = NumberFormat.getPercentInstance();
 
     public GuiFfmpegInstallLoading() {
         // Game dir is the parent of the config dir: .../.minecraft/config/fce.json
@@ -51,22 +60,38 @@ public class GuiFfmpegInstallLoading extends GuiScreen {
     @Override
     public void func_73866_w_() { // initGui
         this.field_146292_n.clear(); // buttonList
+        addActionButton();
+    }
+
+    private boolean lastStateWasCancel = true;
+
+    /**
+     * Adds (or replaces) the action button with text matching the current state.
+     */
+    private void addActionButton() {
+        // Remove any existing action button first
+        if (btnAction != null) {
+            this.field_146292_n.remove(btnAction);
+        }
 
         int cx = this.field_146294_l / 2; // width / 2
         int x = cx - 100;
         int y = this.field_146295_m / 2 + 50; // height / 2 + 50
 
-        btnGoToMenu = new GuiButton(BTN_GOTO_MENU, x, y, 200, 20, "Go to Main Menu");
-        this.field_146292_n.add(btnGoToMenu);
+        String text = (installing && !installed && !failed) ? "Cancel" : "Go to Main Menu";
+        btnAction = new GuiButton(BTN_ACTION, x, y, 200, 20, text);
+        this.field_146292_n.add(btnAction);
+    }
 
-        btnRetry = new GuiButton(BTN_RETRY, x, y + 24, 200, 20, "Retry");
-        this.field_146292_n.add(btnRetry);
-
-        // Kick off the install on a background thread
-        installing = true;
-        Thread t = new Thread(this::runInstall, "FCE-FfmpegInstaller");
-        t.setDaemon(true);
-        t.start();
+    @Override
+    public void func_73876_c() { // updateScreen
+        super.func_73876_c();
+        // Refresh button text when state transitions from installing to done/failed
+        boolean shouldBeCancel = installing && !installed && !failed;
+        if (shouldBeCancel != lastStateWasCancel) {
+            lastStateWasCancel = shouldBeCancel;
+            addActionButton();
+        }
     }
 
     @Override
@@ -79,14 +104,37 @@ public class GuiFfmpegInstallLoading extends GuiScreen {
         if (failed) {
             drawCentered("ffmpeg Installation Failed", cx, cy - 20, 0xFF5555);
             if (installError != null) {
-                drawCentered(installError.getMessage(), cx, cy, 0x808080);
+                drawCentered(installError, cx, cy, 0x808080);
             }
+            drawCentered("Click below to open the main menu without video.", cx, cy + 20, 0x808080);
         } else if (installed) {
             drawCentered("ffmpeg Installed", cx, cy - 20, 0x55FF55);
             drawCentered("Click below to open the main menu.", cx, cy, 0x808080);
         } else {
             drawCentered("Installing ffmpeg...", cx, cy - 20, 0xFFFFFF);
             drawCentered(status, cx, cy, 0x808080);
+
+            // Total size line
+            if (totalBytes > 0) {
+                double mb = totalBytes / (1024.0 * 1024.0);
+                drawCentered(String.format("~%.1f MB", mb), cx, cy + 20, 0x808080);
+            }
+
+            // Speed + ETA line
+            if (downloadedBytes > 0 && downloadStartTime > 0) {
+                long elapsed = System.currentTimeMillis() - downloadStartTime;
+                if (elapsed > 0) {
+                    double bytesPerSec = (downloadedBytes * 1000.0) / elapsed;
+                    double mbPerSec = bytesPerSec / (1024.0 * 1024.0);
+                    StringBuilder line = new StringBuilder();
+                    line.append(String.format("%.1f MB/s", mbPerSec));
+                    if (totalBytes > 0 && bytesPerSec > 0) {
+                        long etaSeconds = (totalBytes - downloadedBytes) / (long) bytesPerSec;
+                        line.append("  •  ~").append(etaSeconds).append(" s remaining");
+                    }
+                    drawCentered(line.toString(), cx, cy + 38, 0x808080);
+                }
+            }
 
             // Progress bar
             int barWidth = 200;
@@ -98,7 +146,7 @@ public class GuiFfmpegInstallLoading extends GuiScreen {
                 int filled = barWidth * progress / 100;
                 func_73734_a(barX, barY, barX + filled, barY + barHeight, 0xFF00AA00); // drawRect
             }
-            drawCentered(progress + "%", cx, this.field_146295_m / 2 - 5, 0xFFFFFF);
+            drawCentered(PERCENT.format(progress / 100.0), cx, this.field_146295_m / 2 - 5, 0xFFFFFF);
         }
 
         super.func_73863_a(mouseX, mouseY, partialTicks);
@@ -106,21 +154,13 @@ public class GuiFfmpegInstallLoading extends GuiScreen {
 
     @Override
     protected void func_146284_a(GuiButton button) { // actionPerformed
-        if (button == btnGoToMenu) {
-            // Always allowed: on success the menu gets video; on failure it falls
-            // back to slideshow/dark background.
-            this.field_146297_k.func_147108_a(new GuiCustomMainMenu()); // mc.displayGuiScreen
-        } else if (button == btnRetry) {
-            if (failed) {
-                installing = true;
-                failed = false;
-                installed = false;
-                progress = 0;
-                status = "Starting...";
-                installError = null;
-                Thread t = new Thread(this::runInstall, "FCE-FfmpegInstaller");
-                t.setDaemon(true);
-                t.start();
+        if (button == btnAction) {
+            if (installing && !installed && !failed) {
+                // Cancel the in-progress install
+                installer.cancel();
+            } else {
+                // Go to main menu (with video if installed, without if failed)
+                this.field_146297_k.func_147108_a(new GuiCustomMainMenu()); // mc.displayGuiScreen
             }
         }
     }
@@ -136,24 +176,37 @@ public class GuiFfmpegInstallLoading extends GuiScreen {
                 @Override
                 public void onProgress(int p, long d, long t) {
                     progress = p;
+                    downloadedBytes = d;
+                    totalBytes = t;
+                    if (downloadStartTime == 0 && d > 0) {
+                        downloadStartTime = System.currentTimeMillis();
+                    }
                 }
 
                 @Override
                 public void onError(Throwable e) {
-                    installError = e;
+                    installError = e != null ? e.getMessage() : "Unknown error";
                 }
             });
             if (ok) {
                 installed = true;
+            } else if (installer.isCancelled()) {
+                failed = true;
+                installError = "Cancelled";
             } else {
                 failed = true;
             }
         } catch (Throwable e) {
             failed = true;
-            installError = e;
+            installError = e.getMessage() != null ? e.getMessage() : e.toString();
+        } finally {
+            installing = false;
         }
     }
 
+    /**
+     * Draws a centered string using the default font renderer.
+     */
     private void drawCentered(String text, int cx, int cy, int color) {
         int width = this.field_146289_q.func_78256_a(text); // fontRenderer.getStringWidth
         this.field_146289_q.func_78276_b(text, cx - width / 2, cy, color); // drawString

@@ -21,18 +21,18 @@ import net.minecraft.client.gui.GuiScreen;
  * <ul>
  *   <li>INSTALLING — downloading + extracting; button shows "Cancel"</li>
  *   <li>DONE — ffmpeg installed; button shows "Go to Main Menu"</li>
- *   <li>FAILED — error message; button shows "Go to Main Menu" (menu opens
- *       without video, falls back to slideshow/dark background)</li>
+ *   <li>FAILED — error message; buttons show "Retry" + "Go to Main Menu"</li>
  * </ul>
- * A single button slot is reused across all states — the button is replaced
- * with a new one (renamed) when the state changes, rather than adding separate
- * Cancel/Retry buttons.
+ * When cancelled or failed, both "Retry" and "Go to Main Menu" are shown so
+ * the user can attempt the install again or proceed without video.
  */
 public class GuiFfmpegInstallLoading extends GuiScreen {
 
     private static final int BTN_ACTION = 7010;
+    private static final int BTN_RETRY = 7011;
 
     private GuiButton btnAction;
+    private GuiButton btnRetry;
 
     private final FfmpegInstaller installer;
 
@@ -40,6 +40,9 @@ public class GuiFfmpegInstallLoading extends GuiScreen {
     private volatile boolean installed = false;
     private volatile boolean failed = false;
     private volatile String installError = null;
+
+    private boolean buttonsShowRetry = false;
+    private boolean buttonsShowCancel = true;
 
     private String status = "Starting...";
     private int progress = 0;
@@ -60,37 +63,60 @@ public class GuiFfmpegInstallLoading extends GuiScreen {
     @Override
     public void func_73866_w_() { // initGui
         this.field_146292_n.clear(); // buttonList
-        addActionButton();
+        rebuildButtons();
     }
 
-    private boolean lastStateWasCancel = true;
-
     /**
-     * Adds (or replaces) the action button with text matching the current state.
+     * Rebuilds the button row based on current state.
      */
-    private void addActionButton() {
-        // Remove any existing action button first
+    private void rebuildButtons() {
+        int cx = this.field_146294_l / 2; // width / 2
+        int y = this.field_146295_m / 2 + 50; // height / 2 + 50
+
+        // Remove existing action/retry buttons
         if (btnAction != null) {
             this.field_146292_n.remove(btnAction);
         }
+        if (btnRetry != null) {
+            this.field_146292_n.remove(btnRetry);
+        }
 
-        int cx = this.field_146294_l / 2; // width / 2
-        int x = cx - 100;
-        int y = this.field_146295_m / 2 + 50; // height / 2 + 50
+        boolean showRetry = failed || (installing && !installed && !failed && installer.isCancelled());
 
-        String text = (installing && !installed && !failed) ? "Cancel" : "Go to Main Menu";
-        btnAction = new GuiButton(BTN_ACTION, x, y, 200, 20, text);
-        this.field_146292_n.add(btnAction);
+        if (showRetry) {
+            // Two buttons side by side: Retry + Go to Main Menu
+            btnRetry = new GuiButton(BTN_RETRY, cx - 105, y, 100, 20, "Retry");
+            this.field_146292_n.add(btnRetry);
+            btnAction = new GuiButton(BTN_ACTION, cx + 5, y, 100, 20, "Go to Main Menu");
+            this.field_146292_n.add(btnAction);
+            buttonsShowRetry = true;
+            buttonsShowCancel = false;
+        } else if (installing && !installed && !failed) {
+            // Single centered "Cancel" button while installing
+            btnAction = new GuiButton(BTN_ACTION, cx - 100, y, 200, 20, "Cancel");
+            this.field_146292_n.add(btnAction);
+            btnRetry = null;
+            buttonsShowRetry = false;
+            buttonsShowCancel = true;
+        } else {
+            // Single centered "Go to Main Menu" button (done or failed without retry)
+            btnAction = new GuiButton(BTN_ACTION, cx - 100, y, 200, 20, "Go to Main Menu");
+            this.field_146292_n.add(btnAction);
+            btnRetry = null;
+            buttonsShowRetry = false;
+            buttonsShowCancel = false;
+        }
     }
 
     @Override
     public void func_73876_c() { // updateScreen
         super.func_73876_c();
-        // Refresh button text when state transitions from installing to done/failed
-        boolean shouldBeCancel = installing && !installed && !failed;
-        if (shouldBeCancel != lastStateWasCancel) {
-            lastStateWasCancel = shouldBeCancel;
-            addActionButton();
+        // Refresh buttons when state transitions
+        boolean shouldShowRetry = failed || (installer != null && installer.isCancelled());
+        boolean shouldShowCancel = installing && !installed && !failed;
+
+        if (shouldShowRetry != buttonsShowRetry || shouldShowCancel != buttonsShowCancel) {
+            rebuildButtons();
         }
     }
 
@@ -163,10 +189,27 @@ public class GuiFfmpegInstallLoading extends GuiScreen {
                 installing = false;
                 failed = true;
                 installError = "Cancelled";
-                addActionButton();
+                rebuildButtons();
             } else {
                 // Go to main menu (with video if installed, without if failed)
                 this.field_146297_k.func_147108_a(new GuiCustomMainMenu()); // mc.displayGuiScreen
+            }
+        } else if (button == btnRetry) {
+            if (failed || (installer != null && installer.isCancelled())) {
+                installing = true;
+                failed = false;
+                installed = false;
+                progress = 0;
+                status = "Starting...";
+                installError = null;
+                totalBytes = 0;
+                downloadedBytes = 0;
+                downloadStartTime = 0;
+
+                Thread t = new Thread(this::runInstall, "FCE-FfmpegInstaller");
+                t.setDaemon(true);
+                t.start();
+                rebuildButtons();
             }
         }
     }

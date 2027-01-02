@@ -32,6 +32,7 @@ public class ModConfig {
     public String mainMenuVideo = ""; // path to video file for main menu background (ffmpeg required)
     public List<String> mainMenuSlideshowImages = new ArrayList<>(); // image paths for slideshow fallback
     public int mainMenuSlideshowInterval = 100; // ticks between slideshow image changes
+    public boolean mainMenuFfmpegPromptSkipped = false; // don't show ffmpeg install prompt again
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private final File configFile;
@@ -66,6 +67,7 @@ public class ModConfig {
             mainMenuVideo = getString(obj, "main_menu_video", "");
             mainMenuSlideshowImages = getStringArray(obj, "main_menu_slideshow_images");
             mainMenuSlideshowInterval = getInt(obj, "main_menu_slideshow_interval", 100);
+            mainMenuFfmpegPromptSkipped = getBoolean(obj, "main_menu_ffmpeg_prompt_skipped", false);
         } catch (Exception e) {
             FactoriocraftEssentials.LOGGER.error("Failed to load config, using defaults", e);
             save();
@@ -90,6 +92,7 @@ public class ModConfig {
                 obj.add("main_menu_slideshow_images", arr);
             }
             obj.addProperty("main_menu_slideshow_interval", mainMenuSlideshowInterval);
+            obj.addProperty("main_menu_ffmpeg_prompt_skipped", mainMenuFfmpegPromptSkipped);
             try (FileWriter writer = new FileWriter(configFile)) {
                 writer.write(buildConfigHeader());
                 GSON.toJson(obj, writer);

@@ -42,7 +42,7 @@ public class MainMenuHandler {
         boolean videoConfigured = cfg.mainMenuVideo != null && !cfg.mainMenuVideo.isEmpty();
         boolean ffmpegAvailable = FfmpegInstaller.isAvailable();
 
-        if (videoConfigured && !ffmpegAvailable) {
+        if (videoConfigured && !ffmpegAvailable && !cfg.mainMenuFfmpegPromptSkipped) {
             event.setGui(new GuiFfmpegInstallPrompt());
             FactoriocraftEssentials.LOGGER.info("ffmpeg not available; showing install prompt");
         } else {

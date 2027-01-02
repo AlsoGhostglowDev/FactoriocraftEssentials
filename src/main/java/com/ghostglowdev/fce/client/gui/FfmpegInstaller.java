@@ -32,8 +32,10 @@ import java.nio.file.StandardCopyOption;
  * callback. All I/O runs on a caller-supplied background thread; this class
  * performs no threading itself.
  * <p>
- * Installation can be cancelled by setting {@link #cancelled} to {@code true};
- * the download and extraction loops check this flag and stop early.
+ * Installation can be cancelled by calling {@link #cancel()}, which sets the
+ * {@link #cancelled} flag and disconnects the active HTTP connection so a blocked
+ * socket read returns immediately. The download and extraction loops check this
+ * flag and stop early.
  */
 public class FfmpegInstaller {
 
@@ -47,6 +49,7 @@ public class FfmpegInstaller {
     private final File ffmpegExe;
 
     private volatile boolean cancelled = false;
+    private volatile HttpURLConnection currentConnection;
 
     public FfmpegInstaller(File gameDir) {
         this.ffmpegDir = new File(gameDir, "libs/ffmpeg");
@@ -54,11 +57,20 @@ public class FfmpegInstaller {
     }
 
     /**
-     * Cancels any in-progress installation. The download/extraction loops check
-     * this flag and stop as soon as possible.
+     * Cancels any in-progress installation. Closes the active HTTP connection so
+     * a blocked socket read returns immediately, then the download/extraction loops
+     * check the cancelled flag and stop.
      */
     public void cancel() {
         this.cancelled = true;
+        HttpURLConnection conn = currentConnection;
+        if (conn != null) {
+            try {
+                conn.disconnect();
+            } catch (Exception ignored) {
+                // best effort
+            }
+        }
     }
 
     /**
@@ -194,6 +206,7 @@ public class FfmpegInstaller {
         conn.setInstanceFollowRedirects(true);
         conn.setConnectTimeout(15000);
         conn.setReadTimeout(15000);
+        currentConnection = conn;
         conn.connect();
 
         int responseCode = conn.getResponseCode();
@@ -210,17 +223,21 @@ public class FfmpegInstaller {
             long total = 0;
             long startTime = System.currentTimeMillis();
 
-            while ((read = in.read(buf)) != -1) {
-                if (cancelled) {
-                    throw new IOException("Cancelled");
-                }
-                out.write(buf, 0, read);
-                total += read;
+            try {
+                while ((read = in.read(buf)) != -1) {
+                    if (cancelled) {
+                        throw new IOException("Cancelled");
+                    }
+                    out.write(buf, 0, read);
+                    total += read;
 
-                if (callback != null && contentLength > 0) {
-                    int percent = (int) (total * 100L / contentLength);
-                    callback.onProgress(percent, total, contentLength);
+                    if (callback != null && contentLength > 0) {
+                        int percent = (int) (total * 100L / contentLength);
+                        callback.onProgress(percent, total, contentLength);
+                    }
                 }
+            } finally {
+                currentConnection = null;
             }
         }
     }

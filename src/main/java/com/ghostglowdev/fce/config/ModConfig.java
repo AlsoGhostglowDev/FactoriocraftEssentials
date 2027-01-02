@@ -23,6 +23,9 @@ public class ModConfig {
     public String titlePrefix = "";
     public String titlePostfix = "";
 
+    public boolean mainMenuEnabled = true;
+    public String mainMenuTitle = "Factoriocraft Essentials";
+
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private final File configFile;
 
@@ -42,6 +45,8 @@ public class ModConfig {
             titleOverride = getString(obj, "title_override", "");
             titlePrefix = getString(obj, "title_prefix", "");
             titlePostfix = getString(obj, "title_postfix", "");
+            mainMenuEnabled = getBoolean(obj, "main_menu_enabled", true);
+            mainMenuTitle = getString(obj, "main_menu_title", "Factoriocraft Essentials");
         } catch (Exception e) {
             FactoriocraftEssentials.LOGGER.error("Failed to load config, using defaults", e);
             save();
@@ -55,6 +60,8 @@ public class ModConfig {
             obj.addProperty("title_override", titleOverride);
             obj.addProperty("title_prefix", titlePrefix);
             obj.addProperty("title_postfix", titlePostfix);
+            obj.addProperty("main_menu_enabled", mainMenuEnabled);
+            obj.addProperty("main_menu_title", mainMenuTitle);
             try (FileWriter writer = new FileWriter(configFile)) {
                 GSON.toJson(obj, writer);
             }
@@ -66,6 +73,13 @@ public class ModConfig {
     private static String getString(JsonObject obj, String key, String defaultValue) {
         if (obj.has(key) && obj.get(key).isJsonPrimitive()) {
             return obj.get(key).getAsString();
+        }
+        return defaultValue;
+    }
+
+    private static boolean getBoolean(JsonObject obj, String key, boolean defaultValue) {
+        if (obj.has(key) && obj.get(key).isJsonPrimitive()) {
+            return obj.get(key).getAsBoolean();
         }
         return defaultValue;
     }

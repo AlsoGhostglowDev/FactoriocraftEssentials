@@ -61,6 +61,7 @@ repositories {
 
 dependencies {
     implementation 'com.cleanroommc:cleanroom-userdev:' + cleanroom_version
+    implementation files(file('libs/minecraft-srg.jar'))
     if (dependOnHei) {
         implementation 'mezz:jei:4.36.1:dev'
     } else {

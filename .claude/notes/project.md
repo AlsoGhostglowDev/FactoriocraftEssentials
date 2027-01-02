@@ -62,7 +62,15 @@
   ```
 
 ## Planned features (per user)
-- Custom main menu (pending)
+- Custom main menu ✅ IMPLEMENTED (full replacement, CustomMainMenu-style)
+  - `GuiCustomMainMenu extends GuiScreen` — fully custom main menu screen, modeled after lumien231's Custom Main Menu mod (MIT)
+  - `MainMenuHandler` hooks `GuiOpenEvent` to swap vanilla `GuiMainMenu` for `GuiCustomMainMenu`
+  - Hardcoded features: dark background, custom title, 3 buttons (Factory, Options, Quit-to-Desktop with confirmation)
+  - Config: `mainMenuEnabled` (default true), `mainMenuTitle` (default "Factoriocraft Essentials")
+  - Registered in `ClientProxy.init()` via `MinecraftForge.EVENT_BUS.register(new MainMenuHandler())`
+  - Minecraft classes accessed via SRG names (e.g. `field_146297_k` = `mc`, `func_73866_w_` = `initGui`)
+  - SRG Minecraft jar added to `libs/minecraft-srg.jar` and `build.gradle` (`implementation files(file('libs/minecraft-srg.jar'))`)
+  - Build: `./gradlew jar` works ✅ (JAVA_HOME must point to JDK 25)
 - Custom structures (pending)
 - Replace the window title ✅ IMPLEMENTED
   - Config file: `config/fce.json` (pretty-printed JSON via Gson, passed explicitly instead of Forge's suggested `.cfg` path)

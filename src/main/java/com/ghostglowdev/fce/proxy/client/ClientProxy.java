@@ -7,9 +7,11 @@ package com.ghostglowdev.fce.proxy.client;
 
 import com.ghostglowdev.fce.FactoriocraftEssentials;
 import com.ghostglowdev.fce.client.KeybindHandler;
+import com.ghostglowdev.fce.client.gui.MainMenuHandler;
 import com.ghostglowdev.fce.config.ModConfig;
 import com.ghostglowdev.fce.proxy.CommonProxy;
 
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.event.FMLInitializationEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -22,6 +24,8 @@ public class ClientProxy extends CommonProxy {
         super.init(event);
         applyTitle();
         KeybindHandler.init();
+        MinecraftForge.EVENT_BUS.register(new MainMenuHandler());
+        FactoriocraftEssentials.LOGGER.info("Registered custom main menu handler");
     }
 
     /**

@@ -15,9 +15,9 @@ import com.google.gson.JsonParser;
 import com.ghostglowdev.fce.FactoriocraftEssentials;
 
 import java.io.File;
-import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -47,8 +47,10 @@ public class ModConfig {
             return;
         }
 
-        try (FileReader reader = new FileReader(configFile)) {
-            JsonObject obj = JsonParser.parseReader(reader).getAsJsonObject();
+        try {
+            String raw = Files.readString(configFile.toPath());
+            String cleaned = stripComments(raw);
+            JsonObject obj = JsonParser.parseString(cleaned).getAsJsonObject();
             titleOverride = getString(obj, "title_override", "");
             titlePrefix = getString(obj, "title_prefix", "");
             titlePostfix = getString(obj, "title_postfix", "");
@@ -120,5 +122,84 @@ public class ModConfig {
             }
         }
         return result;
+    }
+
+    /**
+     * Strips JSON comments ({@code //} line comments and {@code /* ...}
+     * block comments) from a JSON string while respecting string literals,
+     * so that comments inside quoted values are left untouched.
+     *
+     * @param json the raw JSON text, possibly containing comments
+     * @return the JSON text with all comments removed
+     */
+    private static String stripComments(String json) {
+        StringBuilder out = new StringBuilder(json.length());
+        int i = 0;
+        int n = json.length();
+        boolean inString = false;
+        boolean inLineComment = false;
+        boolean inBlockComment = false;
+
+        while (i < n) {
+            char c = json.charAt(i);
+
+            if (inLineComment) {
+                if (c == '\n' || c == '\r') {
+                    inLineComment = false;
+                    out.append(c); // keep line breaks for line numbering
+                }
+                i++;
+                continue;
+            }
+
+            if (inBlockComment) {
+                if (c == '*' && i + 1 < n && json.charAt(i + 1) == '/') {
+                    inBlockComment = false;
+                    i += 2;
+                    continue;
+                }
+                i++;
+                continue;
+            }
+
+            if (inString) {
+                out.append(c);
+                if (c == '\\' && i + 1 < n) {
+                    out.append(json.charAt(i + 1));
+                    i += 2;
+                    continue;
+                }
+                if (c == '"') {
+                    inString = false;
+                }
+                i++;
+                continue;
+            }
+
+            // Normal state
+            if (c == '"') {
+                inString = true;
+                out.append(c);
+                i++;
+                continue;
+            }
+
+            if (c == '/' && i + 1 < n && json.charAt(i + 1) == '/') {
+                inLineComment = true;
+                i += 2;
+                continue;
+            }
+
+            if (c == '/' && i + 1 < n && json.charAt(i + 1) == '*') {
+                inBlockComment = true;
+                i += 2;
+                continue;
+            }
+
+            out.append(c);
+            i++;
+        }
+
+        return out.toString();
     }
 }

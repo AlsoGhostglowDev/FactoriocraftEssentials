@@ -46,17 +46,17 @@ public class GuiFfmpegInstallPrompt extends GuiScreen {
         cx = this.field_146294_l / 2; // width / 2
         btnX = cx - 100;
         btnY = this.field_146295_m / 2 + 20; // height / 2 + 20
-        toggleX = cx + 110;
-        toggleY = btnY;
+        toggleX = btnX;
+        toggleY = btnY + 48;
 
-        btnInstall = new GuiButton(BTN_INSTALL, btnX, btnY, 200, 20, "Install ffmpeg");
+        btnInstall = new GuiButton(BTN_INSTALL, btnX, btnY, 200, 20, "Install FFmpeg");
         this.field_146292_n.add(btnInstall);
-        btnSkip = new GuiButton(BTN_SKIP, btnX, btnY + 24, 200, 20, "Skip (no video background)");
+        btnSkip = new GuiButton(BTN_SKIP, btnX, btnY + 24, 200, 20, "Skip");
         this.field_146292_n.add(btnSkip);
 
         // Don't show again toggle (small button on the skip line)
         String toggleText = dontShowAgain ? "YES" : "NO";
-        btnToggleDontShow = new GuiButton(BTN_TOGGLE_DONT_SHOW, toggleX, toggleY, 50, 20, toggleText);
+        btnToggleDontShow = new GuiButton(BTN_TOGGLE_DONT_SHOW, toggleX, toggleY, 200, 20, "Don't show this again: " + toggleText);
         this.field_146292_n.add(btnToggleDontShow);
     }
 
@@ -67,14 +67,14 @@ public class GuiFfmpegInstallPrompt extends GuiScreen {
 
         int cy = this.field_146295_m / 2 - 40;
 
-        drawCentered("ffmpeg Not Found", cx, cy, 0xFFFFFF);
-        drawCentered("Factoriocraft Essentials needs ffmpeg to play video backgrounds.",
+        drawCentered("FFmpeg Not Found", cx, cy, 0xFFFFFF);
+        drawCentered("Factoriocraft Essentials needs FFmpeg to play videos",
                 cx, cy + 20, 0x808080);
         drawCentered("Would you like to install it automatically?",
-                cx, cy + 38, 0x808080);
+                cx, cy + 32, 0x808080);
 
         // Don't show again label next to the toggle button
-        drawCentered("Don't show this again:", toggleX - 75, toggleY + 2, 0x808080);
+        // drawCentered("Don't show this again:", toggleX - 75, toggleY + 2, 0x808080);
 
         super.func_73863_a(mouseX, mouseY, partialTicks);
     }
@@ -95,7 +95,7 @@ public class GuiFfmpegInstallPrompt extends GuiScreen {
             // Recreate the toggle button with updated text (SRG field not accessible)
             this.field_146292_n.remove(btnToggleDontShow);
             String toggleText = dontShowAgain ? "YES" : "NO";
-            btnToggleDontShow = new GuiButton(BTN_TOGGLE_DONT_SHOW, toggleX, toggleY, 50, 20, toggleText);
+            btnToggleDontShow = new GuiButton(BTN_TOGGLE_DONT_SHOW, toggleX, toggleY, 200, 20, "Don't show this again: " + toggleText);
             this.field_146292_n.add(btnToggleDontShow);
         }
     }

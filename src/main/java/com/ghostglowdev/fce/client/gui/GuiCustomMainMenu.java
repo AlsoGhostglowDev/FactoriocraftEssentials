@@ -8,6 +8,8 @@ package com.ghostglowdev.fce.client.gui;
 import com.ghostglowdev.fce.FactoriocraftEssentials;
 import com.ghostglowdev.fce.config.ModConfig;
 
+import java.util.List;
+
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.GuiYesNo;
@@ -125,13 +127,13 @@ public class GuiCustomMainMenu extends GuiScreen implements GuiYesNoCallback {
             return;
         }
 
-        String images = cfg.mainMenuSlideshowImages;
+        List<String> images = cfg.mainMenuSlideshowImages;
         if (images == null || images.isEmpty()) {
             return; // no slideshow configured → dark background
         }
 
         slideshow = new SlideshowRenderer(cfg.mainMenuSlideshowInterval);
-        for (String path : images.split(",")) {
+        for (String path : images) {
             String trimmed = path.trim();
             if (!trimmed.isEmpty()) {
                 slideshow.addImage(trimmed);

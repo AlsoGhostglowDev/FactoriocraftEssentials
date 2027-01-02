@@ -77,7 +77,7 @@
     - Loops video by restarting ffmpeg on stream end
     - `static isFfmpegAvailable()` checks `ffmpeg -version` exit code
   - `SlideshowRenderer` loads images via ImageIO, wraps as DynamicTexture, cycles at configurable tick interval
-  - Config: `mainMenuEnabled` (true), `mainMenuTitle` ("Factoriocraft Essentials"), `mainMenuVideo` (""), `mainMenuSlideshowImages` (""), `mainMenuSlideshowInterval` (100)
+  - Config: `mainMenuEnabled` (true), `mainMenuTitle` ("Factoriocraft Essentials"), `mainMenuVideo` (""), `mainMenuSlideshowImages` (JSON array of strings), `mainMenuSlideshowInterval` (100)
   - Registered in `ClientProxy.init()` via `MinecraftForge.EVENT_BUS.register(new MainMenuHandler())`
   - Minecraft classes accessed via SRG names (e.g. `field_146297_k` = `mc`, `func_73866_w_` = `initGui`)
   - SRG Minecraft jar added to `libs/minecraft-srg.jar` and `build.gradle` (`implementation files(file('libs/minecraft-srg.jar'))`)

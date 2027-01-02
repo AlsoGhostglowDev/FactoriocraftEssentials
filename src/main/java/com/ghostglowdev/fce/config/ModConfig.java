@@ -7,6 +7,8 @@ package com.ghostglowdev.fce.config;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
@@ -16,6 +18,8 @@ import java.io.File;
 import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 
 public class ModConfig {
 
@@ -26,7 +30,7 @@ public class ModConfig {
     public boolean mainMenuEnabled = true;
     public String mainMenuTitle = "Factoriocraft Essentials";
     public String mainMenuVideo = ""; // path to video file for main menu background (ffmpeg required)
-    public String mainMenuSlideshowImages = ""; // comma-separated image paths for slideshow fallback
+    public List<String> mainMenuSlideshowImages = new ArrayList<>(); // image paths for slideshow fallback
     public int mainMenuSlideshowInterval = 100; // ticks between slideshow image changes
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
@@ -51,7 +55,7 @@ public class ModConfig {
             mainMenuEnabled = getBoolean(obj, "main_menu_enabled", true);
             mainMenuTitle = getString(obj, "main_menu_title", "Factoriocraft Essentials");
             mainMenuVideo = getString(obj, "main_menu_video", "");
-            mainMenuSlideshowImages = getString(obj, "main_menu_slideshow_images", "");
+            mainMenuSlideshowImages = getStringArray(obj, "main_menu_slideshow_images");
             mainMenuSlideshowInterval = getInt(obj, "main_menu_slideshow_interval", 100);
         } catch (Exception e) {
             FactoriocraftEssentials.LOGGER.error("Failed to load config, using defaults", e);
@@ -69,7 +73,13 @@ public class ModConfig {
             obj.addProperty("main_menu_enabled", mainMenuEnabled);
             obj.addProperty("main_menu_title", mainMenuTitle);
             obj.addProperty("main_menu_video", mainMenuVideo);
-            obj.addProperty("main_menu_slideshow_images", mainMenuSlideshowImages);
+            if (mainMenuSlideshowImages != null) {
+                JsonArray arr = new JsonArray();
+                for (String img : mainMenuSlideshowImages) {
+                    arr.add(img);
+                }
+                obj.add("main_menu_slideshow_images", arr);
+            }
             obj.addProperty("main_menu_slideshow_interval", mainMenuSlideshowInterval);
             try (FileWriter writer = new FileWriter(configFile)) {
                 GSON.toJson(obj, writer);
@@ -98,5 +108,17 @@ public class ModConfig {
             return obj.get(key).getAsInt();
         }
         return defaultValue;
+    }
+
+    private static List<String> getStringArray(JsonObject obj, String key) {
+        List<String> result = new ArrayList<>();
+        if (obj.has(key) && obj.get(key).isJsonArray()) {
+            for (JsonElement el : obj.get(key).getAsJsonArray()) {
+                if (el.isJsonPrimitive()) {
+                    result.add(el.getAsString());
+                }
+            }
+        }
+        return result;
     }
 }
